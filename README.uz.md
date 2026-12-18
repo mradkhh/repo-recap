@@ -16,7 +16,7 @@ Rasmlar [soxta ma'lumotdan](examples/fixture.json) chizilgan.
 Repo clone'i ichida:
 
 ```bash
-npx github:mradkhh/repo-recap
+npx --allow-git=all github:mradkhh/repo-recap
 ```
 
 Rasmlar, `recap.json` va `recap.html` `.recap/<dushanba>/` papkasiga yoziladi. `.recap/`ni `.gitignore`ga qo'shing.
@@ -51,20 +51,20 @@ Kerak bo'ladi:
 Har jamoadosh o'z mashinasining tokenlarini eksport qiladi:
 
 ```bash
-npx github:mradkhh/repo-recap --ai-export mira.json
+npx --allow-git=all github:mradkhh/repo-recap --ai-export mira.json
 ```
 
 Faylda faqat model bo'yicha jami raqamlar, sessiya va subagent soni bor. Prompt, kod yoki fayl nomlari yo'q. Recap'ni chizadigan odam fayllarni qo'shadi:
 
 ```bash
-npx github:mradkhh/repo-recap --ai mira.json --ai leo.json
+npx --allow-git=all github:mradkhh/repo-recap --ai mira.json --ai leo.json
 ```
 
 Eksport bermagan jamoadosh uchun AI rasmida faqat commit trailer'lari ko'rinadi.
 
 ## Parametrlar
 
-`npx github:mradkhh/repo-recap --help` to'liq ro'yxatni ko'rsatadi. Asosiylari:
+`npx --allow-git=all github:mradkhh/repo-recap --help` to'liq ro'yxatni ko'rsatadi. Asosiylari:
 
 ```text
 --from, --to <YYYY-MM-DD>   hafta oralig'i
