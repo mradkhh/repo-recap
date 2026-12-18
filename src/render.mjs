@@ -1,4 +1,4 @@
-import { autoHighlight, pickThemes } from "./highlights.mjs";
+import { autoHighlight, linesPerAuthor, pickThemes } from "./highlights.mjs";
 import { locale } from "./i18n.mjs";
 
 // One HTML page with three 1080×1350 images: overview, who did what, AI. Charts are hand-written
@@ -176,17 +176,11 @@ const overviewSlide = (data, total, L, options) => {
       value: l.count,
       color: hues[i % hues.length],
    }));
-   const daily = barChart({
-      width: 400,
-      height: 236,
-      barWidth: 52,
-      format: L.number,
-      groups: data.days.map((d) => ({
-         label: L.weekdays[weekdayIndex(d.date)],
-         highlight: d === busiest && d.commits > 0,
-         values: [{ value: d.commits, color: d === busiest ? "var(--c2)" : "var(--c2-dim)" }],
-      })),
-   });
+   const dailyGroups = data.days.map((d) => ({
+      label: L.weekdays[weekdayIndex(d.date)],
+      highlight: d === busiest && d.commits > 0,
+      values: [{ value: d.commits, color: d === busiest ? "var(--c2)" : "var(--c2-dim)" }],
+   }));
    const shownChips = (data.chips ?? []).filter((c) => c.count > 0);
    const chips = shownChips
       .map(
@@ -198,37 +192,93 @@ const overviewSlide = (data, total, L, options) => {
    const lastKpi = themeLabel
       ? kpi(L.number(t.themesClosed ?? 0), escapeHtml(L.t.themesClosed(themeLabel)))
       : kpi(L.number(data.authors.length), L.t.contributors);
+   // A repo without PRs or issues gets numbers it does have: merged branches, active days
+   const activeDays = data.days.filter((d) => d.commits > 0).length;
+   const kpis = [
+      !t.prs && t.merges ? kpi(L.number(t.merges), L.t.merges) : kpi(L.number(t.prs), L.t.prs),
+      kpi(L.number(t.commits), L.t.commits),
+      ...(t.issuesOpened || t.issuesClosed
+         ? [
+              kpi(L.number(t.issuesOpened), L.t.issuesOpened),
+              kpi(L.number(t.issuesClosed), L.t.issuesClosed),
+           ]
+         : [
+              kpi(L.number(activeDays), L.t.activeDays),
+              kpi(L.number(activeDays ? t.commits / activeDays : 0), L.t.perDay),
+           ]),
+   ];
+   const star = (label) => (t.generatedAdded ? label : label.replace(/\*$/, ""));
+   const card = (title, body, wide = false) =>
+      `<div class="card${wide ? " wide" : ""}"><div class="card-title">${title}</div>${body}</div>`;
+   const files = (data.topFiles ?? []).map((f) => ({
+      label: f.file.split("/").slice(-2).join("/"),
+      value: f.added + f.deleted,
+      color: "var(--c6)",
+   }));
+   // Lists with something to say; a repo without Conventional Commits or issues gets top files
+   const lists = [
+      types.some((x) => x.label !== L.t.other)
+         ? card(L.t.commitTypes, barList(types, L.number))
+         : "",
+      card(L.t.areas, barList(areas, L.short)),
+      labels.length
+         ? card(
+              `${L.t.closedIssues} <span class="muted">${L.t.byLabel}</span>`,
+              barList(labels, L.number),
+           )
+         : "",
+      files.length ? card(L.t.topFiles, barList(files, L.short)) : "",
+   ]
+      .filter(Boolean)
+      .slice(0, 3);
+   const dailyCard = (wide) =>
+      card(
+         L.t.daily,
+         barChart({
+            width: wide ? 916 : 400,
+            height: 236,
+            barWidth: wide ? 72 : 52,
+            format: L.number,
+            groups: dailyGroups,
+         }),
+         wide,
+      );
+   const cards =
+      lists.length >= 3
+         ? [lists[0], lists[1], dailyCard(false), lists[2]]
+         : [...lists, dailyCard(true)];
+
    return `
    <section class="slide">
       ${header(data, 1, total)}
       ${heading(L.t.overviewTitle, `${escapeHtml(L.range(data.from, data.to))} · ${escapeHtml(data.ref.replace(/^[^/]+\//, ""))} ${L.t.branch}`, releaseBadge(data.release, data, L))}
       <div class="kpis">
-         ${kpi(L.number(t.prs), L.t.prs)}
-         ${kpi(L.number(t.commits), L.t.commits)}
-         ${kpi(L.number(t.issuesOpened), L.t.issuesOpened)}
-         ${kpi(L.number(t.issuesClosed), L.t.issuesClosed)}
-         ${kpi(`<span class="add">+${L.number(t.added)}</span>`, L.t.added)}
-         ${kpi(`<span class="del">${MINUS}${L.number(t.deleted)}</span>`, L.t.deleted)}
-         ${kpi(L.number(t.files), L.t.files)}
+         ${kpis.join("")}
+         ${kpi(`<span class="add">+${L.number(t.added)}</span>`, star(L.t.added))}
+         ${kpi(`<span class="del">${MINUS}${L.number(t.deleted)}</span>`, star(L.t.deleted))}
+         ${kpi(L.number(t.files), star(L.t.files))}
          ${lastKpi}
       </div>
-      <div class="grid2">
-         <div class="card"><div class="card-title">${L.t.commitTypes}</div>${barList(types, L.number)}</div>
-         <div class="card"><div class="card-title">${L.t.areas}</div>${barList(areas, L.short)}</div>
-         <div class="card"><div class="card-title">${L.t.daily}</div>${daily}</div>
-         <div class="card"><div class="card-title">${L.t.closedIssues} <span class="muted">${L.t.byLabel}</span></div>${barList(labels, L.number)}</div>
-      </div>
+      <div class="grid2">${cards.join("")}</div>
       ${chips ? `<div class="card stats" style="--n:${shownChips.length}">${chips}</div>` : ""}
-      ${footnote(escapeHtml(L.t.generatedNote(L.short(t.generatedAdded))))}
+      ${t.generatedAdded ? footnote(escapeHtml(L.t.generatedNote(L.short(t.generatedAdded)))) : ""}
    </section>`;
 };
 
 // --- 2: who did what ------------------------------------------------------------------------
 
+/** Right side of a theme line: `#12 · 3 PR`, or `Th · 14 commits` for work without a PR. */
+const refOf = (h, L) => {
+   if (h.number) return `#${h.number}${h.prs > 1 ? ` · ${h.prs} PR` : ""}`;
+   const count = L.t.commitsN(h.prs);
+   return h.kind === "day" && h.date ? `${L.weekdays[weekdayIndex(h.date)]} · ${count}` : count;
+};
+
 const teamSlide = (data, total, L) => {
    const authors = data.authors.slice(0, 3);
-   const perAuthor = authors.length > 2 ? 4 : 7;
-   const items = data.highlights?.items ?? pickThemes(data.themes ?? []).map(autoHighlight);
+   const perAuthor = linesPerAuthor(authors.length);
+   const items =
+      data.highlights?.items ?? pickThemes(data.themes ?? [], perAuthor).map(autoHighlight);
    const themeCount = new Map();
    for (const theme of data.themes ?? [])
       themeCount.set(theme.author, (themeCount.get(theme.author) ?? 0) + 1);
@@ -238,7 +288,7 @@ const teamSlide = (data, total, L) => {
          const lines = mine
             .map(
                (h) =>
-                  `<li><span class="hl"><b>${escapeHtml(h.head)}</b>${h.text ? ` — ${escapeHtml(h.text)}` : ""}</span><span class="ref">#${h.number}${h.prs > 1 ? ` · ${h.prs} PR` : ""}</span></li>`,
+                  `<li><span class="hl"><b>${escapeHtml(h.head)}</b>${h.text ? ` — ${escapeHtml(h.text)}` : ""}</span><span class="ref">${escapeHtml(refOf(h, L))}</span></li>`,
             )
             .join("");
          const stat = (value, label) => `<span><b>${value}</b> ${label}</span>`;
@@ -251,9 +301,9 @@ const teamSlide = (data, total, L) => {
             <div class="login">${login}</div>
          </div>
          <div class="author-stats">
-            ${stat(L.number(a.prs), L.t.pr)}
+            ${a.prs ? stat(L.number(a.prs), L.t.pr) : ""}
             ${stat(L.number(a.commits), L.t.commit)}
-            ${stat(L.number(a.issuesOpened ?? 0), L.t.issue)}
+            ${a.issuesOpened ? stat(L.number(a.issuesOpened), L.t.issue) : ""}
             <span><b class="add">+${L.short(a.added)}</b> / <b class="del">${MINUS}${L.short(a.deleted)}</b> ${L.t.lines}</span>
             ${stat(L.number(themeCount.get(a.login) ?? 0), L.t.themes)}
          </div>
@@ -265,7 +315,14 @@ const teamSlide = (data, total, L) => {
    return `
    <section class="slide">
       ${header(data, 2, total)}
-      ${heading(L.t.teamTitle, escapeHtml(L.t.teamSub(L.number(data.totals.prs), L.number(data.authors.length))))}
+      ${heading(
+         L.t.teamTitle,
+         escapeHtml(
+            data.totals.prs
+               ? L.t.teamSub(L.number(data.totals.prs), L.number(data.authors.length))
+               : L.t.teamSubCommits(L.number(data.totals.commits), L.number(data.authors.length)),
+         ),
+      )}
       ${cards}
       ${data.authors.length > authors.length ? `<p class="more">${escapeHtml(L.t.moreAuthors(data.authors.length - authors.length))}</p>` : ""}
       ${footnote(escapeHtml(`${source} ${L.t.teamNoteTail}`))}
@@ -511,6 +568,7 @@ svg .axis{stroke:var(--stroke);stroke-width:1}
 .kpi-label{font-size:22px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi-sub{font-size:22px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:-2px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:none}
+.card.wide{grid-column:1/-1}
 .bars{list-style:none;display:flex;flex-direction:column;gap:10px}
 .bars li{display:grid;grid-template-columns:164px 1fr 100px;align-items:center;gap:14px;font-size:22px}
 .bl{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

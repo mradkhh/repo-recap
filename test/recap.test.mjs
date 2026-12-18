@@ -14,12 +14,14 @@ import {
    labelCounts,
    linkedIssues,
    localDate,
+   mergeTitle,
    parseNumstat,
    prSegments,
    sumLines,
    themeGroups,
    themeLink,
    themeOf,
+   topFiles,
    weekRange,
 } from "../src/collect.mjs";
 import { DEFAULTS, loadConfig } from "../src/config.mjs";
@@ -212,6 +214,50 @@ test("theme groups: two themes under one linked parent become one line", () => {
          ["y", 4, 1],
       ],
    );
+});
+
+test("work without PRs: branch merge titles and the largest files", () => {
+   assert.equal(mergeTitle("Merge branch 'claude/garage-band'"), "garage band");
+   assert.equal(mergeTitle("Merge branch 'refs/heads/claude/x-y'"), "x y");
+   assert.equal(mergeTitle("Merge refs/heads/main: conflicts resolved"), "conflicts resolved");
+   assert.equal(mergeTitle("Roof joins the wall"), "Roof joins the wall");
+   const rows = parseNumstat(["5\t0\ta.ts", "90\t10\tsrc/b.ts", "1000\t0\tpnpm-lock.yaml"]);
+   assert.deepEqual(
+      topFiles(rows, anyMatch(DEFAULTS.generated)).map((f) => f.file),
+      ["src/b.ts", "a.ts"],
+   );
+});
+
+test("area: one dominant folder is split one level deeper", () => {
+   const rows = parseNumstat(["80\t0\tsrc/rooms/a.ts", "15\t0\tsrc/bim/b.ts", "5\t0\ttools/c.ts"]);
+   assert.deepEqual(
+      byArea(rows, () => false).map((a) => a.area),
+      ["src/rooms", "src/bim", "tools"],
+   );
+});
+
+test("HTML: a repo without PRs and issues", () => {
+   const data = fixture();
+   Object.assign(data.totals, { prs: 0, merges: 4, issuesOpened: 0, issuesClosed: 0 });
+   data.closedLabels = [];
+   data.commitTypes = { other: 96 };
+   data.topFiles = [{ file: "src/rooms/Rooms.tsx", added: 900, deleted: 100 }];
+   data.highlights.items[0] = {
+      author: "mira",
+      number: null,
+      prs: 12,
+      kind: "day",
+      date: "2026-12-17",
+      head: "Roof",
+      text: "x",
+   };
+   const html = renderHtml(data, { lang: "en" });
+   assert.ok(html.includes("branches merged"));
+   assert.ok(html.includes("active days"));
+   assert.ok(html.includes("Most changed files"));
+   assert.ok(!html.includes("Commit types"));
+   assert.ok(html.includes("Th · 12 commits"));
+   assert.ok(html.includes("commits grouped by branch and day"));
 });
 
 test("PR segments: squash is one commit, rebase several", () => {
