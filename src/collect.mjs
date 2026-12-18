@@ -105,18 +105,32 @@ export const sumLines = (rows, isGenerated) => {
 
 /** Lines per area: the `limit` largest, the rest in `other`. */
 export const byArea = (rows, isGenerated, limit = 7) => {
-   const map = new Map();
-   for (const row of rows) {
-      if (isGenerated(row.file)) continue;
-      const area = areaOf(row.file);
-      const item = map.get(area) ?? { area, added: 0, deleted: 0 };
-      item.added += row.added;
-      item.deleted += row.deleted;
-      map.set(area, item);
-   }
-   const sorted = [...map.values()]
-      .filter((a) => a.added + a.deleted > 0)
-      .sort((a, b) => b.added + b.deleted - (a.added + a.deleted));
+   const group = (keyOf) => {
+      const map = new Map();
+      for (const row of rows) {
+         if (isGenerated(row.file)) continue;
+         const area = keyOf(row.file);
+         const item = map.get(area) ?? { area, added: 0, deleted: 0 };
+         item.added += row.added;
+         item.deleted += row.deleted;
+         map.set(area, item);
+      }
+      return [...map.values()]
+         .filter((a) => a.added + a.deleted > 0)
+         .sort((a, b) => b.added + b.deleted - (a.added + a.deleted));
+   };
+   const size = (a) => a.added + a.deleted;
+   let sorted = group(areaOf);
+   // One folder with most of the lines (`src/` of a single app) says little: split it one level deeper
+   const top = sorted[0];
+   const total = sorted.reduce((sum, a) => sum + size(a), 0);
+   if (top && top.area !== "root" && size(top) > total * 0.6)
+      sorted = group((file) => {
+         const area = areaOf(file);
+         if (area !== top.area) return area;
+         const next = file.slice(area.length + 1).split("/");
+         return next.length > 1 ? `${area}/${next[0]}` : area;
+      });
    if (sorted.length <= limit) return sorted;
    const rest = sorted.slice(limit - 1);
    return [
@@ -241,6 +255,30 @@ export const themeGroups = (prs) => {
    );
 };
 
+/** The files with the most changed lines, generated files left out. */
+export const topFiles = (rows, isGenerated, limit = 6) =>
+   rows
+      .filter((row) => !isGenerated(row.file) && row.added + row.deleted > 0)
+      .sort((a, b) => b.added + b.deleted - (a.added + a.deleted))
+      .slice(0, limit)
+      .map((row) => ({ file: row.file, added: row.added, deleted: row.deleted }));
+
+/** `Merge branch 'claude/garage-band'` → `garage band`; another subject stays as it is. */
+export const mergeTitle = (subject) => {
+   const match = subject.match(
+      /^Merge (?:remote-tracking )?(?:branch )?'?(?:refs\/heads\/)?([^'\s:]+)'?(?:\s+into\s+\S+)?(?::\s*(.+))?$/,
+   );
+   if (!match) return subject;
+   if (match[2]) return match[2];
+   return match[1].split("/").at(-1).replace(/[-_]+/g, " ");
+};
+
+const mostCommon = (list) => {
+   const counts = new Map();
+   for (const item of list) counts.set(item, (counts.get(item) ?? 0) + 1);
+   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+};
+
 /** Added files per chip: count and the span of leading numbers (`0227–0239`). */
 export const chipCounts = (files, chips) =>
    chips.map((chip) => {
@@ -289,12 +327,20 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
          "--first-parent",
          "--reverse",
          `--since=${addDays(from, -2)}`,
-         "--format=%H%x09%P%x09%cI",
+         "--format=%H%x09%P%x09%cI%x09%an%x09%s",
          ref,
       )
       .map((line) => {
-         const [sha, parents, date] = line.split("\t");
-         return { sha, parent: parents.split(" ")[0], date };
+         const [sha, parents, date, author, ...subject] = line.split("\t");
+         const list = parents.split(" ");
+         return {
+            sha,
+            parent: list[0],
+            merge: list.length > 1,
+            date,
+            author,
+            subject: subject.join(" "),
+         };
       })
       .filter((c) => inRange(c.date));
    const head = firstParent.at(-1)?.sha ?? git.run("rev-parse", ref);
@@ -373,6 +419,47 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
          aiCommits: commits.filter((c) => c.models.length).length,
          models,
       });
+   }
+   // --- Work without a PR: first-parent commits after the last PR of the range. A merge of a
+   // local branch is one group; other commits are grouped per author and day
+   const prHeads = new Set(prs.map((pr) => pr.mergeCommit).filter(Boolean));
+   let outside = [];
+   for (const c of firstParent) {
+      outside.push(c);
+      if (prHeads.has(c.sha)) outside = [];
+   }
+   const directGroups = new Map();
+   for (const c of outside) {
+      const day = localDate(c.date, tz);
+      const { added, deleted } = sumLines(numstat(c.parent, c.sha), isGenerated);
+      if (c.merge) {
+         const side = readLog(`${c.parent}..${c.sha}`);
+         if (!side.length) continue;
+         directGroups.set(c.sha, {
+            kind: "branch",
+            author: mostCommon(side.map((x) => x.author)),
+            date: day,
+            title: mergeTitle(c.subject),
+            commits: side.map((x) => x.subject),
+            added,
+            deleted,
+         });
+         continue;
+      }
+      const key = `${c.author}\t${day}`;
+      const group = directGroups.get(key) ?? {
+         kind: "day",
+         author: c.author,
+         date: day,
+         title: c.subject,
+         commits: [],
+         added: 0,
+         deleted: 0,
+      };
+      group.commits.push(c.subject);
+      group.added += added;
+      group.deleted += deleted;
+      directGroups.set(key, group);
    }
    for (const pr of prs) delete pr.mergeCommit;
 
@@ -531,6 +618,24 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
       if (commit.models.length) item.aiCommits += 1;
       for (const model of commit.models) item.models[model] = (item.models[model] ?? 0) + 1;
    }
+   const loginOf = (name) => loginByName.get(name.toLowerCase()) ?? `git:${name}`;
+   for (const group of directGroups.values()) {
+      const item = author(loginOf(group.author), group.author);
+      item.added += group.added;
+      item.deleted += group.deleted;
+   }
+   const commitThemes = [...directGroups.values()]
+      .sort((a, b) => b.commits.length - a.commits.length || b.added - a.added)
+      .map((group) => ({
+         author: loginOf(group.author),
+         number: null,
+         kind: group.kind,
+         date: group.date,
+         title: group.title,
+         prs: group.commits.map((title) => ({ number: null, title })),
+         added: group.added,
+         deleted: group.deleted,
+      }));
    for (const issue of opened) {
       const item = authors.get(issue.author?.login);
       if (item) item.issuesOpened += 1;
@@ -605,6 +710,7 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
       totals: {
          commits: weekCommits.length,
          prs: prs.length,
+         merges: [...directGroups.values()].filter((g) => g.kind === "branch").length,
          issuesOpened: opened.length,
          issuesClosed: closed.length,
          issuesNotPlanned: closed.length - completed.length,
@@ -617,10 +723,13 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
       },
       days: days.map((day) => ({ date: day, commits: commitsByDay[day] })),
       areas: byArea(diffRows, isGenerated),
+      topFiles: topFiles(diffRows, isGenerated),
       commitTypes,
       closedLabels: labelCounts(completed, config.ignoreLabelPrefixes),
       chips: chipCounts(addedFiles, config.chips),
-      themes: themeGroups(prs).filter((t) => !isBot(t.author)),
+      themes: [...themeGroups(prs), ...commitThemes].filter(
+         (t) => !isBot(t.author.replace(/^git:/, "")),
+      ),
       authors: [...authors.values()]
          .filter((a) => !isBot(a.login.replace(/^git:/, "")))
          .sort((a, b) => b.prs - a.prs || b.commits - a.commits),
