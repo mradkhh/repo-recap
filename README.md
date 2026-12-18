@@ -16,7 +16,7 @@ The images above are made from [fake data](examples/fixture.json).
 Inside a clone of your repository:
 
 ```bash
-npx github:mradkhh/repo-recap
+npx --allow-git=all github:mradkhh/repo-recap
 ```
 
 The images, `recap.json` and `recap.html` go to `.recap/<monday>/`. Add `.recap/` to `.gitignore`.
@@ -51,13 +51,13 @@ Needs:
 Each teammate exports the token numbers of their own machine:
 
 ```bash
-npx github:mradkhh/repo-recap --ai-export mira.json
+npx --allow-git=all github:mradkhh/repo-recap --ai-export mira.json
 ```
 
 The file holds only totals per model, sessions and subagents. It has no prompts, code or file names. The person who makes the recap adds the files:
 
 ```bash
-npx github:mradkhh/repo-recap --ai mira.json --ai leo.json
+npx --allow-git=all github:mradkhh/repo-recap --ai mira.json --ai leo.json
 ```
 
 For a teammate without an export, the AI image shows only the commit trailers.
