@@ -1,0 +1,629 @@
+// The week's data from git history and GitHub as one plain JSON object. Read-only.
+// Drawing is in `render.mjs`, the CLI in `bin/repo-recap.mjs`.
+
+const DAY = 86_400_000;
+
+/** `YYYY-MM-DD` of an ISO time in `tz`. */
+export const localDate = (iso, tz) =>
+   new Intl.DateTimeFormat("en-CA", {
+      timeZone: tz,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+   }).format(new Date(iso));
+
+export const addDays = (date, n) =>
+   new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+
+/**
+ * Week range. Without `from` — Monday of the week of `today`. Without `to` — Sunday or today,
+ * whichever comes first, so an unfinished week shows no future days.
+ */
+export const weekRange = ({ today, from, to }) => {
+   const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
+   const start = from ?? addDays(today, -weekday);
+   const sunday = addDays(start, 6);
+   // biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
+   const end = to ?? (sunday < today ? sunday : today);
+   if (end < start) throw new Error(`Bad range: ${start} > ${end}`);
+   const days = [];
+   for (let day = start; day <= end; day = addDays(day, 1)) days.push(day);
+   return { from: start, to: end, days };
+};
+
+export const anyMatch = (patterns) => {
+   const list = patterns.map((p) => new RegExp(p));
+   return (file) => list.some((pattern) => pattern.test(file));
+};
+
+/** Area: `apps/<x>` and `packages/<x>` (monorepos) apart, else the top folder; root files — `root`. */
+export const areaOf = (file) => {
+   const parts = file.split("/");
+   if (["apps", "packages", "services", "libs", "crates"].includes(parts[0]) && parts.length > 2)
+      return `${parts[0]}/${parts[1]}`;
+   return parts.length > 1 ? parts[0] : "root";
+};
+
+const TEST_FILE =
+   /(\.(test|spec)\.[cm]?[jt]sx?|_test\.(go|py|rs)|(^|\/)test_[^/]+\.py|_spec\.rb|(^|[/-])test\.mjs)$/;
+export const isTestFile = (file) => TEST_FILE.test(file);
+
+const TYPES = {
+   feat: "feat",
+   fix: "fix",
+   test: "test",
+   refactor: "refactor",
+   perf: "refactor",
+   docs: "docs",
+   chore: "chore",
+   build: "chore",
+   ci: "chore",
+   style: "chore",
+};
+/** Conventional Commits type of a subject; anything else — `other`. */
+export const commitType = (subject) => {
+   const match = subject.match(/^([a-z]+)(\([^)]*\))?!?:/);
+   return (match && TYPES[match[1]]) || "other";
+};
+
+// An AI co-author in a `Co-Authored-By` trailer: a provider noreply address or a known tool name
+const AI_EMAIL = /noreply@(anthropic\.com|google\.com|openai\.com)/i;
+const AI_NAME = /claude|codex|gpt|gemini|antigravity|copilot|cursor|devin|aider/i;
+/** `%(trailers:key=Co-Authored-By,valueonly,separator=%x1f)` → AI names. */
+export const aiModels = (trailers) =>
+   trailers
+      .split("\x1f")
+      .map((value) => value.trim())
+      .filter((value) => AI_EMAIL.test(value) || AI_NAME.test(value.split("<")[0]))
+      .map((value) => value.split("<")[0].trim());
+
+/** `git diff --numstat --no-renames` rows; binary files come as `-` and count as 0. */
+export const parseNumstat = (lines) =>
+   lines.map((line) => {
+      const [added, deleted, ...rest] = line.split("\t");
+      return {
+         file: rest.join("\t"),
+         added: added === "-" ? 0 : Number(added),
+         deleted: deleted === "-" ? 0 : Number(deleted),
+      };
+   });
+
+/** Hand-written lines, and generated added lines apart. */
+export const sumLines = (rows, isGenerated) => {
+   const total = { added: 0, deleted: 0, files: 0, generatedAdded: 0 };
+   for (const row of rows) {
+      if (isGenerated(row.file)) {
+         total.generatedAdded += row.added;
+         continue;
+      }
+      total.added += row.added;
+      total.deleted += row.deleted;
+      total.files += 1;
+   }
+   return total;
+};
+
+/** Lines per area: the `limit` largest, the rest in `other`. */
+export const byArea = (rows, isGenerated, limit = 7) => {
+   const map = new Map();
+   for (const row of rows) {
+      if (isGenerated(row.file)) continue;
+      const area = areaOf(row.file);
+      const item = map.get(area) ?? { area, added: 0, deleted: 0 };
+      item.added += row.added;
+      item.deleted += row.deleted;
+      map.set(area, item);
+   }
+   const sorted = [...map.values()]
+      .filter((a) => a.added + a.deleted > 0)
+      .sort((a, b) => b.added + b.deleted - (a.added + a.deleted));
+   if (sorted.length <= limit) return sorted;
+   const rest = sorted.slice(limit - 1);
+   return [
+      ...sorted.slice(0, limit - 1),
+      {
+         area: "other",
+         count: rest.length,
+         added: rest.reduce((s, a) => s + a.added, 0),
+         deleted: rest.reduce((s, a) => s + a.deleted, 0),
+      },
+   ];
+};
+
+/**
+ * Splits the first-parent line of the branch into PRs: each PR's merge commit closes its segment
+ * (squash — one commit, rebase — several, merge — one with a side branch). A commit outside every
+ * segment was pushed directly.
+ */
+export const prSegments = (firstParent, prs) => {
+   const byOid = new Map(prs.map((pr) => [pr.mergeCommit, pr.number]));
+   const segments = new Map();
+   let start = null;
+   for (const { sha, parent } of firstParent) {
+      start ??= parent;
+      const number = byOid.get(sha);
+      if (number === undefined) continue;
+      segments.set(number, { base: start, head: sha });
+      start = null;
+   }
+   return segments;
+};
+
+export const countByDay = (days, dates) => {
+   const counts = Object.fromEntries(days.map((day) => [day, 0]));
+   for (const date of dates) if (date in counts) counts[date] += 1;
+   return counts;
+};
+
+/** Closed issues per label group (`area:web` → `area`), without the ignored prefixes. */
+export const labelCounts = (issues, ignore = [], limit = 5) => {
+   const counts = new Map();
+   for (const issue of issues) {
+      const groups = new Set(issue.labels.map((name) => name.split(":")[0]));
+      for (const prefix of ignore) groups.delete(prefix);
+      for (const group of groups) counts.set(group, (counts.get(group) ?? 0) + 1);
+   }
+   return [...counts.entries()]
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+      .slice(0, limit);
+};
+
+/** Issue numbers a PR points at: branch prefix `123-…`, `(#123)` in the title, closing keywords. */
+export const linkedIssues = ({ number, title, headRefName, body }) => {
+   const found = [];
+   const prefix = headRefName?.match(/^(\d+)-/);
+   if (prefix) found.push(Number(prefix[1]));
+   for (const m of title.matchAll(/\(#(\d+)\)/g)) found.push(Number(m[1]));
+   for (const m of (body ?? "").matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)/gi))
+      found.push(Number(m[1]));
+   return [...new Set(found)].filter((n) => n !== number);
+};
+
+/** `<prefix> [title](…/issues/123)` or `<prefix> #123` in a body → 123. */
+export const themeLink = (body, prefix) => {
+   if (!prefix || !body) return null;
+   const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+   const match = body.match(
+      new RegExp(`^[\\s>*-]*${escaped}\\s*(?:\\[[^\\]]*\\]\\([^)]*/issues/(\\d+)\\)|#(\\d+))`, "m"),
+   );
+   return match ? Number(match[1] ?? match[2]) : null;
+};
+
+/**
+ * Theme of a PR: among its issues the one with a theme label, else a ticket with a parent, else the
+ * first; then up the parent chain to the top (ticket → spec → epic). `null` — the PR is its own theme.
+ */
+export const themeOf = (issues, themeLabels = []) => {
+   let node =
+      issues.find((i) => i.labels.some((l) => themeLabels.includes(l))) ??
+      issues.find((i) => i.parent) ??
+      issues[0];
+   if (!node) return null;
+   while (node.parent) node = node.parent;
+   return { number: node.number, title: node.title, map: node.map ?? null };
+};
+
+const cleanTitle = (title) => title.replace(/\s*\(#\d+\)(\s*\([^)]*\))*\s*$/, "").trim();
+
+/**
+ * Groups by author + theme: by PR count, then by lines. Two or more themes of one author under the
+ * same linked parent (`themeLinkPrefix`) become one line named after that parent.
+ */
+export const themeGroups = (prs) => {
+   const themesOfMap = new Map();
+   for (const pr of prs) {
+      if (!pr.theme?.map) continue;
+      const key = `${pr.author}#${pr.theme.map.number}`;
+      themesOfMap.set(key, (themesOfMap.get(key) ?? new Set()).add(pr.theme.number));
+   }
+   const groups = new Map();
+   for (const pr of prs) {
+      const own = pr.theme ?? { number: pr.number, title: pr.title };
+      const theme =
+         own.map && themesOfMap.get(`${pr.author}#${own.map.number}`).size > 1 ? own.map : own;
+      const key = `${pr.author}#${theme.number}`;
+      const group = groups.get(key) ?? {
+         author: pr.author,
+         number: theme.number,
+         title: cleanTitle(theme.title),
+         prs: [],
+         added: 0,
+         deleted: 0,
+      };
+      group.prs.push({ number: pr.number, title: pr.title });
+      group.added += pr.added ?? 0;
+      group.deleted += pr.deleted ?? 0;
+      groups.set(key, group);
+   }
+   return [...groups.values()].sort(
+      (a, b) => b.prs.length - a.prs.length || b.added + b.deleted - (a.added + a.deleted),
+   );
+};
+
+/** Added files per chip: count and the span of leading numbers (`0227–0239`). */
+export const chipCounts = (files, chips) =>
+   chips.map((chip) => {
+      const pattern = chip.test ? TEST_FILE : new RegExp(chip.pattern);
+      const matched = files.filter((f) => pattern.test(f));
+      const numbers = matched
+         .map(
+            (f) =>
+               f
+                  .split("/")
+                  .at(-1)
+                  .match(/^(\d+)/)?.[1],
+         )
+         .filter(Boolean)
+         .sort((a, b) => Number(a) - Number(b));
+      const span =
+         chip.test || !numbers.length
+            ? ""
+            : numbers.length > 1
+              ? `${numbers[0]}–${numbers.at(-1)}`
+              : numbers[0];
+      return { label: chip.label, count: matched.length, span };
+   });
+
+/**
+ * The week. `git` — `createGit`, `gh` — args → JSON, `repo` — `{ owner, name }`,
+ * `config` — `loadConfig` result (needs `ref`, `tz`, `generated`, `themeLabels`, …).
+ */
+export const collect = ({ git, gh, repo, config, range, now }) => {
+   const { ref, tz } = config;
+   const { from, to, days } = range;
+   const isGenerated = anyMatch(config.generated);
+   const isBot = anyMatch(config.bots ?? []);
+   const inRange = (iso) => {
+      const day = localDate(iso, tz);
+      return day >= from && day <= to;
+   };
+   const slug = `${repo.owner}/${repo.name}`;
+   // GitHub search works in UTC: ask one day wider, then filter by local day
+   const wide = `${addDays(from, -1)}..${addDays(to, 1)}`;
+
+   // --- Git: first-parent commits of the range → base..head
+   const firstParent = git
+      .lines(
+         "log",
+         "--first-parent",
+         "--reverse",
+         `--since=${addDays(from, -2)}`,
+         "--format=%H%x09%P%x09%cI",
+         ref,
+      )
+      .map((line) => {
+         const [sha, parents, date] = line.split("\t");
+         return { sha, parent: parents.split(" ")[0], date };
+      })
+      .filter((c) => inRange(c.date));
+   const head = firstParent.at(-1)?.sha ?? git.run("rev-parse", ref);
+   const base = firstParent[0]?.parent || head;
+
+   const numstat = (a, b) =>
+      a === b ? [] : parseNumstat(git.lines("diff", "--numstat", "--no-renames", a, b));
+   const diffRows = numstat(base, head);
+   const lines = sumLines(diffRows, isGenerated);
+   // Commit: date, subject, author name and AI trailers (`%x1f`-separated)
+   const readLog = (span) =>
+      git
+         .lines(
+            "log",
+            "--no-merges",
+            "--format=%H%x09%cI%x09%an%x09%s%x09%(trailers:key=Co-Authored-By,valueonly,separator=%x1f)",
+            span,
+         )
+         .map((line) => {
+            const [sha, date, author, subject, trailers = ""] = line.split("\t");
+            return { sha, date, author, subject, models: aiModels(trailers) };
+         })
+         .filter((c) => inRange(c.date));
+   const weekCommits = base === head ? [] : readLog(`${base}..${head}`);
+   const addedFiles =
+      base === head ? [] : git.lines("diff", "--name-only", "--diff-filter=A", base, head);
+
+   // --- GitHub: PRs merged into `ref`
+   const branch = ref.replace(/^[^/]+\//, "");
+   const merged = gh([
+      "pr",
+      "list",
+      "--repo",
+      slug,
+      "--state",
+      "merged",
+      "--search",
+      `merged:${wide}`,
+      "--limit",
+      "1000",
+      "--json",
+      "number,title,mergedAt,author,baseRefName,mergeCommit,headRefName,body",
+   ]).filter((pr) => inRange(pr.mergedAt));
+   const prs = merged
+      .filter((pr) => pr.baseRefName === branch)
+      .map((pr) => ({
+         number: pr.number,
+         title: cleanTitle(pr.title),
+         author: pr.author?.login ?? "?",
+         authorName: pr.author?.name || pr.author?.login || "?",
+         mergedAt: pr.mergedAt,
+         mergeCommit: pr.mergeCommit?.oid,
+         issues: linkedIssues(pr),
+      }));
+   const segments = prSegments(firstParent, prs);
+   const inPrs = new Set();
+   for (const pr of prs) {
+      const segment = segments.get(pr.number);
+      if (!segment) {
+         Object.assign(pr, { added: null, deleted: null, commits: 0, aiCommits: 0, models: {} });
+         continue;
+      }
+      const { added, deleted } = sumLines(numstat(segment.base, segment.head), isGenerated);
+      // A merge PR brings older side-branch commits too: count only those in the range,
+      // the same way as the total
+      const commits = readLog(`${segment.base}..${segment.head}`);
+      const models = {};
+      for (const commit of commits) {
+         inPrs.add(commit.sha);
+         for (const model of commit.models) models[model] = (models[model] ?? 0) + 1;
+      }
+      Object.assign(pr, {
+         added,
+         deleted,
+         commits: commits.length,
+         aiCommits: commits.filter((c) => c.models.length).length,
+         models,
+      });
+   }
+   for (const pr of prs) delete pr.mergeCommit;
+
+   // --- PR themes. GitHub links `Closes #N` only for PRs into the default branch, so the
+   // closing references are added to the branch prefix, title and body keywords
+   const graphql = (body) =>
+      gh([
+         "api",
+         "graphql",
+         "-f",
+         `query=query { repository(owner: ${JSON.stringify(repo.owner)}, name: ${JSON.stringify(repo.name)}) { ${body} } }`,
+      ]).data?.repository ?? {};
+   const chunks = (items, size = 40) =>
+      Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
+         items.slice(i * size, i * size + size),
+      );
+   for (const chunk of chunks(prs)) {
+      const found = graphql(
+         chunk
+            .map(
+               (pr) =>
+                  `p${pr.number}: pullRequest(number: ${pr.number}) { closingIssuesReferences(first: 20) { nodes { number } } }`,
+            )
+            .join(" "),
+      );
+      for (const pr of chunk)
+         for (const node of found[`p${pr.number}`]?.closingIssuesReferences?.nodes ?? [])
+            if (!pr.issues.includes(node.number)) pr.issues.push(node.number);
+   }
+   const labelsOf = (node) => (node?.labels?.nodes ?? []).map((l) => l.name);
+   const issueFields = "number title labels(first: 20) { nodes { name } }";
+   const withBody = config.themeLinkPrefix ? `${issueFields} body` : issueFields;
+   const issues = new Map();
+   const toIssue = (node) =>
+      node && {
+         number: node.number,
+         title: node.title,
+         labels: labelsOf(node),
+         link: themeLink(node.body, config.themeLinkPrefix),
+         parent: toIssue(node.parent) ?? null,
+      };
+   for (const chunk of chunks([...new Set(prs.flatMap((pr) => pr.issues))])) {
+      const found = graphql(
+         chunk
+            .map(
+               (n) =>
+                  `i${n}: issue(number: ${n}) { ${withBody} parent { ${withBody} parent { ${issueFields} } } }`,
+            )
+            .join(" "),
+      );
+      for (const node of Object.values(found)) if (node) issues.set(node.number, toIssue(node));
+   }
+   // Optional body links (`themeLinkPrefix`) to a parent that is not a sub-issue parent
+   const linkNumbers = new Set();
+   const visit = (issue) => {
+      if (!issue) return;
+      if (issue.link) linkNumbers.add(issue.link);
+      visit(issue.parent);
+   };
+   for (const issue of issues.values()) visit(issue);
+   const linked = new Map();
+   for (const chunk of chunks([...linkNumbers])) {
+      const found = graphql(
+         chunk.map((n) => `m${n}: issue(number: ${n}) { number title }`).join(" "),
+      );
+      for (const node of Object.values(found))
+         if (node)
+            linked.set(node.number, {
+               number: node.number,
+               title: node.title.replace(/^(wayfinder|epic|map):\s*/i, ""),
+            });
+   }
+   const attach = (issue) => {
+      if (!issue) return;
+      issue.map = linked.get(issue.link) ?? null;
+      attach(issue.parent);
+   };
+   for (const issue of issues.values()) attach(issue);
+   for (const pr of prs) {
+      pr.theme = themeOf(pr.issues.map((n) => issues.get(n)).filter(Boolean), config.themeLabels);
+      delete pr.issues;
+   }
+
+   // --- Issues
+   const opened = gh([
+      "issue",
+      "list",
+      "--repo",
+      slug,
+      "--state",
+      "all",
+      "--search",
+      `created:${wide}`,
+      "--limit",
+      "1000",
+      "--json",
+      "number,createdAt,author",
+   ]).filter((issue) => inRange(issue.createdAt));
+   const closed = gh([
+      "issue",
+      "list",
+      "--repo",
+      slug,
+      "--state",
+      "closed",
+      "--search",
+      `closed:${wide}`,
+      "--limit",
+      "1000",
+      "--json",
+      "number,closedAt,stateReason,labels",
+   ])
+      .filter((issue) => inRange(issue.closedAt))
+      .map((issue) => ({ ...issue, labels: issue.labels.map((l) => l.name) }));
+   const completed = closed.filter((i) => i.stateReason !== "NOT_PLANNED");
+
+   // --- Authors by GitHub login (one person can have several git names). Commits pushed
+   // without a PR are added under their git author name
+   const authors = new Map();
+   const author = (key, name) => {
+      if (!authors.has(key))
+         authors.set(key, {
+            login: key,
+            name,
+            prs: 0,
+            commits: 0,
+            aiCommits: 0,
+            added: 0,
+            deleted: 0,
+            issuesOpened: 0,
+            models: {},
+         });
+      return authors.get(key);
+   };
+   for (const pr of prs) {
+      const item = author(pr.author, pr.authorName);
+      item.prs += 1;
+      item.commits += pr.commits;
+      item.aiCommits += pr.aiCommits;
+      item.added += pr.added ?? 0;
+      item.deleted += pr.deleted ?? 0;
+      for (const [model, n] of Object.entries(pr.models))
+         item.models[model] = (item.models[model] ?? 0) + n;
+   }
+   // A direct push joins the PR author with the same name or login, else stays under the git name
+   const loginByName = new Map();
+   for (const pr of prs) {
+      loginByName.set(pr.authorName.toLowerCase(), pr.author);
+      loginByName.set(pr.author.toLowerCase(), pr.author);
+   }
+   for (const commit of weekCommits) {
+      if (inPrs.has(commit.sha)) continue;
+      const login = loginByName.get(commit.author.toLowerCase());
+      const item = login ? author(login) : author(`git:${commit.author}`, commit.author);
+      item.commits += 1;
+      if (commit.models.length) item.aiCommits += 1;
+      for (const model of commit.models) item.models[model] = (item.models[model] ?? 0) + 1;
+   }
+   for (const issue of opened) {
+      const item = authors.get(issue.author?.login);
+      if (item) item.issuesOpened += 1;
+   }
+
+   const commitTypes = {};
+   for (const c of weekCommits) {
+      const type = commitType(c.subject);
+      commitTypes[type] = (commitTypes[type] ?? 0) + 1;
+   }
+   const commitsByDay = countByDay(
+      days,
+      weekCommits.map((c) => localDate(c.date, tz)),
+   );
+
+   // --- Release. A squash release never makes commit counts drop to zero, so the
+   // production state is a tree comparison
+   const tree = (name) => {
+      try {
+         return git.run("rev-parse", `${name}^{tree}`);
+      } catch {
+         return null;
+      }
+   };
+   let release = null;
+   if (config.prod) {
+      const remote = ref.split("/")[0];
+      const prodTree = tree(`${remote}/${config.prod}`);
+      const last =
+         gh([
+            "pr",
+            "list",
+            "--repo",
+            slug,
+            "--base",
+            config.prod,
+            "--state",
+            "merged",
+            "--limit",
+            "5",
+            "--json",
+            "number,title,mergedAt",
+         ]).sort((a, b) => b.mergedAt.localeCompare(a.mergedAt))[0] ?? null;
+      release = {
+         prod: config.prod,
+         branch,
+         equal: prodTree !== null && prodTree === tree(ref),
+         at: last?.mergedAt ?? null,
+      };
+   } else {
+      const latest = gh([
+         "release",
+         "list",
+         "--repo",
+         slug,
+         "--limit",
+         "1",
+         "--exclude-drafts",
+         "--json",
+         "tagName,publishedAt",
+      ])[0];
+      if (latest) release = { tag: latest.tagName, at: latest.publishedAt };
+   }
+
+   return {
+      repo: slug,
+      ref,
+      tz,
+      from,
+      to,
+      generatedAt: now ?? new Date().toISOString(),
+      totals: {
+         commits: weekCommits.length,
+         prs: prs.length,
+         issuesOpened: opened.length,
+         issuesClosed: closed.length,
+         issuesNotPlanned: closed.length - completed.length,
+         themesClosed: completed.filter((i) => i.labels.some((l) => config.themeLabels.includes(l)))
+            .length,
+         added: lines.added,
+         deleted: lines.deleted,
+         files: lines.files,
+         generatedAdded: lines.generatedAdded,
+      },
+      days: days.map((day) => ({ date: day, commits: commitsByDay[day] })),
+      areas: byArea(diffRows, isGenerated),
+      commitTypes,
+      closedLabels: labelCounts(completed, config.ignoreLabelPrefixes),
+      chips: chipCounts(addedFiles, config.chips),
+      themes: themeGroups(prs).filter((t) => !isBot(t.author)),
+      authors: [...authors.values()]
+         .filter((a) => !isBot(a.login.replace(/^git:/, "")))
+         .sort((a, b) => b.prs - a.prs || b.commits - a.commits),
+      release,
+   };
+};

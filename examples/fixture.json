@@ -1,0 +1,603 @@
+{
+   "repo": "acme/shop",
+   "ref": "origin/main",
+   "tz": "Europe/Berlin",
+   "from": "2026-12-14",
+   "to": "2026-12-20",
+   "generatedAt": "2026-12-20T18:00:00Z",
+   "totals": {
+      "commits": 96,
+      "prs": 31,
+      "issuesOpened": 42,
+      "issuesClosed": 38,
+      "issuesNotPlanned": 4,
+      "themesClosed": 6,
+      "added": 18420,
+      "deleted": 7315,
+      "files": 412,
+      "generatedAdded": 9800
+   },
+   "days": [
+      {
+         "date": "2026-12-14",
+         "commits": 18
+      },
+      {
+         "date": "2026-12-15",
+         "commits": 22
+      },
+      {
+         "date": "2026-12-16",
+         "commits": 15
+      },
+      {
+         "date": "2026-12-17",
+         "commits": 24
+      },
+      {
+         "date": "2026-12-18",
+         "commits": 11
+      },
+      {
+         "date": "2026-12-19",
+         "commits": 4
+      },
+      {
+         "date": "2026-12-20",
+         "commits": 2
+      }
+   ],
+   "areas": [
+      {
+         "area": "apps/web",
+         "added": 8200,
+         "deleted": 3100
+      },
+      {
+         "area": "apps/api",
+         "added": 5400,
+         "deleted": 2100
+      },
+      {
+         "area": "packages/ui",
+         "added": 2300,
+         "deleted": 900
+      },
+      {
+         "area": "docs",
+         "added": 1200,
+         "deleted": 300
+      },
+      {
+         "area": "packages/db",
+         "added": 800,
+         "deleted": 600
+      },
+      {
+         "area": "scripts",
+         "added": 300,
+         "deleted": 200
+      },
+      {
+         "area": "other",
+         "count": 4,
+         "added": 220,
+         "deleted": 115
+      }
+   ],
+   "commitTypes": {
+      "feat": 38,
+      "fix": 24,
+      "refactor": 12,
+      "test": 8,
+      "docs": 6,
+      "chore": 5,
+      "other": 3
+   },
+   "closedLabels": [
+      {
+         "label": "bug",
+         "count": 14
+      },
+      {
+         "label": "feature",
+         "count": 11
+      },
+      {
+         "label": "area",
+         "count": 9
+      },
+      {
+         "label": "epic",
+         "count": 6
+      },
+      {
+         "label": "docs",
+         "count": 3
+      }
+   ],
+   "chips": [
+      {
+         "label": "migrations",
+         "count": 5,
+         "span": "0041–0045"
+      },
+      {
+         "label": "adrs",
+         "count": 2,
+         "span": "0017–0018"
+      },
+      {
+         "label": "tests",
+         "count": 23,
+         "span": ""
+      }
+   ],
+   "themes": [
+      {
+         "author": "mira",
+         "number": 212,
+         "title": "Checkout: one-page flow",
+         "prs": [
+            {
+               "number": 300,
+               "title": "Checkout: one-page flow — part 1"
+            },
+            {
+               "number": 301,
+               "title": "Checkout: one-page flow — part 2"
+            },
+            {
+               "number": 302,
+               "title": "Checkout: one-page flow — part 3"
+            },
+            {
+               "number": 303,
+               "title": "Checkout: one-page flow — part 4"
+            },
+            {
+               "number": 304,
+               "title": "Checkout: one-page flow — part 5"
+            }
+         ],
+         "added": 3100,
+         "deleted": 1200
+      },
+      {
+         "author": "leopark",
+         "number": 205,
+         "title": "Inventory sync with the warehouse API",
+         "prs": [
+            {
+               "number": 305,
+               "title": "Inventory sync with the warehouse API — part 1"
+            },
+            {
+               "number": 306,
+               "title": "Inventory sync with the warehouse API — part 2"
+            },
+            {
+               "number": 307,
+               "title": "Inventory sync with the warehouse API — part 3"
+            },
+            {
+               "number": 308,
+               "title": "Inventory sync with the warehouse API — part 4"
+            }
+         ],
+         "added": 2600,
+         "deleted": 900
+      },
+      {
+         "author": "mira",
+         "number": 230,
+         "title": "Payments: retry failed Stripe webhooks",
+         "prs": [
+            {
+               "number": 309,
+               "title": "Payments: retry failed Stripe webhooks — part 1"
+            },
+            {
+               "number": 310,
+               "title": "Payments: retry failed Stripe webhooks — part 2"
+            },
+            {
+               "number": 311,
+               "title": "Payments: retry failed Stripe webhooks — part 3"
+            }
+         ],
+         "added": 1500,
+         "deleted": 600
+      },
+      {
+         "author": "leopark",
+         "number": 219,
+         "title": "Admin: bulk price editor",
+         "prs": [
+            {
+               "number": 312,
+               "title": "Admin: bulk price editor — part 1"
+            },
+            {
+               "number": 313,
+               "title": "Admin: bulk price editor — part 2"
+            },
+            {
+               "number": 314,
+               "title": "Admin: bulk price editor — part 3"
+            }
+         ],
+         "added": 1700,
+         "deleted": 800
+      },
+      {
+         "author": "sam-o",
+         "number": 221,
+         "title": "Design system: buttons and inputs",
+         "prs": [
+            {
+               "number": 315,
+               "title": "Design system: buttons and inputs — part 1"
+            },
+            {
+               "number": 316,
+               "title": "Design system: buttons and inputs — part 2"
+            },
+            {
+               "number": 317,
+               "title": "Design system: buttons and inputs — part 3"
+            }
+         ],
+         "added": 1600,
+         "deleted": 500
+      },
+      {
+         "author": "mira",
+         "number": 241,
+         "title": "Search: typo-tolerant product search",
+         "prs": [
+            {
+               "number": 318,
+               "title": "Search: typo-tolerant product search — part 1"
+            },
+            {
+               "number": 319,
+               "title": "Search: typo-tolerant product search — part 2"
+            }
+         ],
+         "added": 1900,
+         "deleted": 700
+      },
+      {
+         "author": "mira",
+         "number": 250,
+         "title": "Cart: save for later",
+         "prs": [
+            {
+               "number": 320,
+               "title": "Cart: save for later — part 1"
+            },
+            {
+               "number": 321,
+               "title": "Cart: save for later — part 2"
+            }
+         ],
+         "added": 1400,
+         "deleted": 500
+      },
+      {
+         "author": "leopark",
+         "number": 233,
+         "title": "Orders: CSV export",
+         "prs": [
+            {
+               "number": 322,
+               "title": "Orders: CSV export — part 1"
+            },
+            {
+               "number": 323,
+               "title": "Orders: CSV export — part 2"
+            }
+         ],
+         "added": 1100,
+         "deleted": 600
+      },
+      {
+         "author": "sam-o",
+         "number": 244,
+         "title": "Dark mode for the storefront",
+         "prs": [
+            {
+               "number": 324,
+               "title": "Dark mode for the storefront — part 1"
+            },
+            {
+               "number": 325,
+               "title": "Dark mode for the storefront — part 2"
+            }
+         ],
+         "added": 1100,
+         "deleted": 300
+      },
+      {
+         "author": "mira",
+         "number": 255,
+         "title": "fix(web): price rounding on mobile",
+         "prs": [
+            {
+               "number": 326,
+               "title": "fix(web): price rounding on mobile — part 1"
+            }
+         ],
+         "added": 600,
+         "deleted": 300
+      },
+      {
+         "author": "mira",
+         "number": 258,
+         "title": "docs: API auth guide",
+         "prs": [
+            {
+               "number": 327,
+               "title": "docs: API auth guide — part 1"
+            }
+         ],
+         "added": 600,
+         "deleted": 200
+      },
+      {
+         "author": "leopark",
+         "number": 260,
+         "title": "perf(api): cache product listing",
+         "prs": [
+            {
+               "number": 328,
+               "title": "perf(api): cache product listing — part 1"
+            }
+         ],
+         "added": 600,
+         "deleted": 400
+      },
+      {
+         "author": "leopark",
+         "number": 262,
+         "title": "chore: upgrade to Node 24",
+         "prs": [
+            {
+               "number": 329,
+               "title": "chore: upgrade to Node 24 — part 1"
+            }
+         ],
+         "added": 400,
+         "deleted": 200
+      },
+      {
+         "author": "sam-o",
+         "number": 265,
+         "title": "fix(ui): focus ring in Safari",
+         "prs": [
+            {
+               "number": 330,
+               "title": "fix(ui): focus ring in Safari — part 1"
+            }
+         ],
+         "added": 220,
+         "deleted": 115
+      }
+   ],
+   "highlights": {
+      "source": "llm",
+      "items": [
+         {
+            "author": "mira",
+            "number": 212,
+            "prs": 5,
+            "head": "Checkout",
+            "text": "one page instead of four, guest checkout"
+         },
+         {
+            "author": "mira",
+            "number": 230,
+            "prs": 3,
+            "head": "Payments",
+            "text": "failed Stripe webhooks retry on their own"
+         },
+         {
+            "author": "mira",
+            "number": 241,
+            "prs": 2,
+            "head": "Search",
+            "text": "finds products despite typos"
+         },
+         {
+            "author": "mira",
+            "number": 250,
+            "prs": 2,
+            "head": "Cart",
+            "text": "items can be saved for later"
+         },
+         {
+            "author": "mira",
+            "number": 255,
+            "prs": 1,
+            "head": "Prices",
+            "text": "no rounding errors on mobile"
+         },
+         {
+            "author": "mira",
+            "number": 258,
+            "prs": 1,
+            "head": "API docs",
+            "text": "auth guide with examples"
+         },
+         {
+            "author": "leopark",
+            "number": 205,
+            "prs": 4,
+            "head": "Inventory sync",
+            "text": "stock updates from the warehouse API"
+         },
+         {
+            "author": "leopark",
+            "number": 219,
+            "prs": 3,
+            "head": "Bulk price editor",
+            "text": "change hundreds of prices at once"
+         },
+         {
+            "author": "leopark",
+            "number": 233,
+            "prs": 2,
+            "head": "Orders export",
+            "text": "orders download as CSV"
+         },
+         {
+            "author": "leopark",
+            "number": 260,
+            "prs": 1,
+            "head": "Product listing",
+            "text": "cached, loads 3× faster"
+         },
+         {
+            "author": "leopark",
+            "number": 262,
+            "prs": 1,
+            "head": "Node 24",
+            "text": "runtime and CI upgraded"
+         },
+         {
+            "author": "sam-o",
+            "number": 221,
+            "prs": 3,
+            "head": "Design system",
+            "text": "new buttons and inputs"
+         },
+         {
+            "author": "sam-o",
+            "number": 244,
+            "prs": 2,
+            "head": "Dark mode",
+            "text": "storefront follows the system theme"
+         },
+         {
+            "author": "sam-o",
+            "number": 265,
+            "prs": 1,
+            "head": "Safari",
+            "text": "focus ring visible again"
+         }
+      ]
+   },
+   "authors": [
+      {
+         "login": "mira",
+         "name": "Mira Chen",
+         "prs": 14,
+         "commits": 44,
+         "aiCommits": 38,
+         "issuesOpened": 18,
+         "added": 9100,
+         "deleted": 3500,
+         "models": {
+            "Claude Opus 5.5": 21,
+            "Claude Sonnet 5.5": 17
+         }
+      },
+      {
+         "login": "leopark",
+         "name": "Leo Park",
+         "prs": 11,
+         "commits": 34,
+         "aiCommits": 22,
+         "issuesOpened": 15,
+         "added": 6400,
+         "deleted": 2900,
+         "models": {
+            "Claude Sonnet 5.5": 14,
+            "Codex": 8
+         }
+      },
+      {
+         "login": "sam-o",
+         "name": "Sam Okafor",
+         "prs": 6,
+         "commits": 18,
+         "aiCommits": 7,
+         "issuesOpened": 9,
+         "added": 2920,
+         "deleted": 915,
+         "models": {
+            "Claude Haiku 5.5": 4,
+            "Gemini": 3
+         }
+      }
+   ],
+   "release": {
+      "tag": "v2.8.0",
+      "at": "2026-12-19T15:30:00Z"
+   },
+   "ai": {
+      "tokens": {
+         "mira": {
+            "login": "mira",
+            "from": "2026-12-14",
+            "to": "2026-12-20",
+            "source": "claude-code",
+            "sessions": 41,
+            "subagents": 12,
+            "models": [
+               {
+                  "model": "claude-opus-5-5",
+                  "responses": 5200,
+                  "input": 180000,
+                  "output": 2100000,
+                  "read": 410000000,
+                  "write5m": 9000000,
+                  "write1h": 6000000,
+                  "usd": 217.72
+               },
+               {
+                  "model": "claude-sonnet-5-5",
+                  "responses": 3100,
+                  "input": 90000,
+                  "output": 1200000,
+                  "read": 150000000,
+                  "write5m": 4000000,
+                  "write1h": 2500000,
+                  "usd": 47.18
+               }
+            ]
+         },
+         "leopark": {
+            "login": "leopark",
+            "from": "2026-12-14",
+            "to": "2026-12-20",
+            "source": "claude-code",
+            "sessions": 27,
+            "subagents": 5,
+            "models": [
+               {
+                  "model": "claude-sonnet-5-5",
+                  "responses": 2600,
+                  "input": 70000,
+                  "output": 900000,
+                  "read": 120000000,
+                  "write5m": 3000000,
+                  "write1h": 2000000,
+                  "usd": 36.64
+               },
+               {
+                  "model": "claude-haiku-5-5",
+                  "responses": 800,
+                  "input": 40000,
+                  "output": 300000,
+                  "read": 20000000,
+                  "write5m": 1000000,
+                  "write1h": 0,
+                  "usd": 2.4
+               }
+            ]
+         }
+      }
+   }
+}

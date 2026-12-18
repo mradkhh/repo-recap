@@ -1,0 +1,566 @@
+import { autoHighlight, pickThemes } from "./highlights.mjs";
+import { locale } from "./i18n.mjs";
+
+// One HTML page with three 1080×1350 images: overview, who did what, AI. Charts are hand-written
+// inline SVG (no chart library). Dark palette: zinc neutrals, OKLCH category hues for bars only.
+// The images are read on a phone at ~400 px wide (×0.37), so no text is smaller than 22 px.
+
+const MINUS = "\u2212";
+
+export const escapeHtml = (value) =>
+   String(value).replace(
+      /[&<>"']/g,
+      (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
+   );
+
+const weekdayIndex = (date) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
+const localDay = (iso, tz) =>
+   new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(iso));
+
+const initials = (name) =>
+   name
+      .replace(/^git:/, "")
+      .split(/[\s_-]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join("");
+
+const firstName = (name) => name.split(/\s+/)[0];
+
+/** `claude-opus-5-5` → `Opus 5.5`; other (local) model ids as they are, without the vendor. */
+export const modelLabel = (model) => {
+   const m = model.match(/^claude-([a-z]+)-(\d+)-(\d+)/);
+   if (!m) return model.replace(/^.*\//, "");
+   return `${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}.${m[3]}`;
+};
+
+/** Model colour by family: the same in the table and in the commit bars. */
+const MODEL_COLORS = [
+   [/opus/i, "var(--c4)"],
+   [/sonnet/i, "var(--c2)"],
+   [/haiku/i, "var(--c6)"],
+   [/fable/i, "var(--c7)"],
+   [/antigravity|gemini/i, "var(--c3)"],
+   [/codex|gpt/i, "var(--c1)"],
+];
+const modelColor = (name) =>
+   MODEL_COLORS.find(([pattern]) => pattern.test(name))?.[1] ?? "var(--c5)";
+
+// --- SVG ------------------------------------------------------------------------------------
+
+/** Column with rounded top corners. */
+const columnPath = (x, y, w, h, r) => {
+   const rr = Math.min(r, w / 2, h);
+   return `M${x},${y + h}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + w - rr}Q${x + w},${y} ${x + w},${y + rr}V${y + h}Z`;
+};
+
+/**
+ * Column chart. `groups`: `[{ label, highlight, values: [{ value, color }] }]`. Every column has its
+ * value on top, so no axis labels or grid lines are needed.
+ */
+export const barChart = ({ width, height, groups, format, barWidth = 48, gap = 8 }) => {
+   const top = 44;
+   const bottom = 44;
+   const plotH = height - top - bottom;
+   const max = Math.max(1, ...groups.flatMap((g) => g.values.map((v) => v.value)));
+   const groupW = width / Math.max(1, groups.length);
+   const out = [
+      `<line x1="0" x2="${width}" y1="${top + plotH + 0.5}" y2="${top + plotH + 0.5}" class="axis"/>`,
+   ];
+   groups.forEach((group, i) => {
+      const k = group.values.length;
+      const w = Math.min(barWidth, (groupW * 0.72 - gap * (k - 1)) / k);
+      let x = i * groupW + (groupW - (w * k + gap * (k - 1))) / 2;
+      for (const { value, color } of group.values) {
+         // A non-zero value is at least 6 px tall, so a small number is still visible
+         const h = value > 0 ? Math.max(6, (value / max) * plotH) : 0;
+         const y = top + plotH - h;
+         out.push(
+            value > 0
+               ? `<path d="${columnPath(x, y, w, h, 8)}" style="fill:${color}"/>`
+               : `<rect x="${x}" y="${top + plotH - 3}" width="${w}" height="3" rx="1.5" style="fill:var(--stroke)"/>`,
+            `<text x="${x + w / 2}" y="${y - 12}" class="v${value ? "" : " zero"}" text-anchor="middle">${format(value)}</text>`,
+         );
+         x += w + gap;
+      }
+      out.push(
+         `<text x="${i * groupW + groupW / 2}" y="${top + plotH + 34}" class="xl${group.highlight ? " hi" : ""}" text-anchor="middle">${escapeHtml(group.label)}</text>`,
+      );
+   });
+   return `<svg class="chart" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${out.join("")}</svg>`;
+};
+
+// --- Blocks ---------------------------------------------------------------------------------
+
+const header = (data, index, total) => `
+   <header class="top">
+      <div class="brand">${data.logoSvg ?? `<span class="mark">${escapeHtml((data.repo.split("/")[1] ?? "?")[0].toUpperCase())}</span>`}<span>${escapeHtml(data.repo)}</span></div>
+      <span class="page">${index}/${total}</span>
+   </header>`;
+
+const heading = (title, sub, aside = "") => `
+   <div class="heading">
+      <div><h1>${title}</h1><p class="sub">${sub}</p></div>
+      ${aside}
+   </div>`;
+
+const footnote = (text) => `<footer class="foot">${text}</footer>`;
+
+const kpi = (value, label, sub = "") =>
+   `<div class="card kpi"><div class="kpi-value">${value}</div><div class="kpi-label">${label}</div>${sub ? `<div class="kpi-sub">${sub}</div>` : ""}</div>`;
+
+/** Horizontal bar list: label, bar, value. Colour goes on the bar only, never on text. */
+const barList = (rows, format) => {
+   const max = Math.max(1, ...rows.map((r) => r.value));
+   const items = rows.map(
+      (r) =>
+         `<li><span class="bl">${escapeHtml(r.label)}</span><span class="track"><i style="width:${r.value ? Math.max(2, (r.value / max) * 100).toFixed(1) : 0}%;background:${r.color}"></i></span><span class="bv">${format(r.value)}</span></li>`,
+   );
+   return `<ul class="bars">${items.join("") || '<li class="muted">—</li>'}</ul>`;
+};
+
+const releaseBadge = (release, data, L) => {
+   if (!release) return "";
+   const day = release.at ? L.day(localDay(release.at, data.tz)) : "";
+   if (release.tag)
+      return `<div class="badge ok"><i></i><span><b>${escapeHtml(release.tag)}</b><small>${escapeHtml(L.t.release)}${day ? ` · ${escapeHtml(day)}` : ""}</small></span></div>`;
+   const last = day ? `<small>${escapeHtml(L.t.lastRelease(day))}</small>` : "";
+   return release.equal
+      ? `<div class="badge ok"><i></i><span><b>${escapeHtml(L.t.prodEqual(release.prod, release.branch))}</b>${last}</span></div>`
+      : `<div class="badge wait"><i></i><span><b>${escapeHtml(L.t.prodBehind(release.prod, release.branch))}</b>${last}</span></div>`;
+};
+
+const TYPE_COLORS = {
+   feat: "var(--c1)",
+   fix: "var(--c5)",
+   refactor: "var(--c4)",
+   test: "var(--c3)",
+   docs: "var(--c2)",
+   chore: "var(--c6)",
+   other: "var(--stroke)",
+};
+
+const areaLabel = (area, count, L) => {
+   if (area === "other") return L.t.otherCount(count);
+   if (area === "root") return L.t.rootFiles;
+   return area.replace(/^(apps|services|libs|crates)\//, "").replace(/^packages\//, "pkg/");
+};
+
+const chipLabel = (label, L) => (typeof L.t[label] === "string" ? L.t[label] : label);
+
+// --- 1: overview ----------------------------------------------------------------------------
+
+const overviewSlide = (data, total, L, options) => {
+   const t = data.totals;
+   const busiest = [...data.days].sort((a, b) => b.commits - a.commits)[0];
+   const types = Object.entries(data.commitTypes ?? {})
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([type, value]) => ({
+         label: type === "other" ? L.t.other : type,
+         color: TYPE_COLORS[type] ?? TYPE_COLORS.other,
+         value,
+      }));
+   const areas = data.areas
+      .filter((a) => a.area !== "other")
+      .slice(0, 6)
+      .map((a) => ({
+         label: areaLabel(a.area, a.count, L),
+         value: a.added + a.deleted,
+         color: "var(--c2)",
+      }));
+   const hues = ["var(--c4)", "var(--c3)", "var(--c1)", "var(--c2)", "var(--c6)"];
+   const labels = (data.closedLabels ?? []).map((l, i) => ({
+      label: l.label,
+      value: l.count,
+      color: hues[i % hues.length],
+   }));
+   const daily = barChart({
+      width: 400,
+      height: 236,
+      barWidth: 52,
+      format: L.number,
+      groups: data.days.map((d) => ({
+         label: L.weekdays[weekdayIndex(d.date)],
+         highlight: d === busiest && d.commits > 0,
+         values: [{ value: d.commits, color: d === busiest ? "var(--c2)" : "var(--c2-dim)" }],
+      })),
+   });
+   const shownChips = (data.chips ?? []).filter((c) => c.count > 0);
+   const chips = shownChips
+      .map(
+         (c) =>
+            `<div class="stat"><b>${L.number(c.count)}</b><span>${escapeHtml(chipLabel(c.label, L))}${c.span ? `<em>${escapeHtml(c.span)}</em>` : ""}</span></div>`,
+      )
+      .join("");
+   const themeLabel = options.themeLabels?.[0];
+   const lastKpi = themeLabel
+      ? kpi(L.number(t.themesClosed ?? 0), escapeHtml(L.t.themesClosed(themeLabel)))
+      : kpi(L.number(data.authors.length), L.t.contributors);
+   return `
+   <section class="slide">
+      ${header(data, 1, total)}
+      ${heading(L.t.overviewTitle, `${escapeHtml(L.range(data.from, data.to))} · ${escapeHtml(data.ref.replace(/^[^/]+\//, ""))} ${L.t.branch}`, releaseBadge(data.release, data, L))}
+      <div class="kpis">
+         ${kpi(L.number(t.prs), L.t.prs)}
+         ${kpi(L.number(t.commits), L.t.commits)}
+         ${kpi(L.number(t.issuesOpened), L.t.issuesOpened)}
+         ${kpi(L.number(t.issuesClosed), L.t.issuesClosed)}
+         ${kpi(`<span class="add">+${L.number(t.added)}</span>`, L.t.added)}
+         ${kpi(`<span class="del">${MINUS}${L.number(t.deleted)}</span>`, L.t.deleted)}
+         ${kpi(L.number(t.files), L.t.files)}
+         ${lastKpi}
+      </div>
+      <div class="grid2">
+         <div class="card"><div class="card-title">${L.t.commitTypes}</div>${barList(types, L.number)}</div>
+         <div class="card"><div class="card-title">${L.t.areas}</div>${barList(areas, L.short)}</div>
+         <div class="card"><div class="card-title">${L.t.daily}</div>${daily}</div>
+         <div class="card"><div class="card-title">${L.t.closedIssues} <span class="muted">${L.t.byLabel}</span></div>${barList(labels, L.number)}</div>
+      </div>
+      ${chips ? `<div class="card stats" style="--n:${shownChips.length}">${chips}</div>` : ""}
+      ${footnote(escapeHtml(L.t.generatedNote(L.short(t.generatedAdded))))}
+   </section>`;
+};
+
+// --- 2: who did what ------------------------------------------------------------------------
+
+const teamSlide = (data, total, L) => {
+   const authors = data.authors.slice(0, 3);
+   const perAuthor = authors.length > 2 ? 4 : 7;
+   const items = data.highlights?.items ?? pickThemes(data.themes ?? []).map(autoHighlight);
+   const themeCount = new Map();
+   for (const theme of data.themes ?? [])
+      themeCount.set(theme.author, (themeCount.get(theme.author) ?? 0) + 1);
+   const cards = authors
+      .map((a) => {
+         const mine = items.filter((h) => h.author === a.login).slice(0, perAuthor);
+         const lines = mine
+            .map(
+               (h) =>
+                  `<li><span class="hl"><b>${escapeHtml(h.head)}</b>${h.text ? ` — ${escapeHtml(h.text)}` : ""}</span><span class="ref">#${h.number}${h.prs > 1 ? ` · ${h.prs} PR` : ""}</span></li>`,
+            )
+            .join("");
+         const stat = (value, label) => `<span><b>${value}</b> ${label}</span>`;
+         const login = a.login.startsWith("git:") ? "" : `@${escapeHtml(a.login)}`;
+         return `
+      <div class="card author">
+         <div class="who">
+            <span class="avatar">${escapeHtml(initials(a.name))}</span>
+            <div class="name">${escapeHtml(a.name)}</div>
+            <div class="login">${login}</div>
+         </div>
+         <div class="author-stats">
+            ${stat(L.number(a.prs), L.t.pr)}
+            ${stat(L.number(a.commits), L.t.commit)}
+            ${stat(L.number(a.issuesOpened ?? 0), L.t.issue)}
+            <span><b class="add">+${L.short(a.added)}</b> / <b class="del">${MINUS}${L.short(a.deleted)}</b> ${L.t.lines}</span>
+            ${stat(L.number(themeCount.get(a.login) ?? 0), L.t.themes)}
+         </div>
+         ${lines ? `<ul class="highlights">${lines}</ul>` : ""}
+      </div>`;
+      })
+      .join("");
+   const source = data.highlights?.source === "llm" ? L.t.teamNoteLlm : L.t.teamNoteAuto;
+   return `
+   <section class="slide">
+      ${header(data, 2, total)}
+      ${heading(L.t.teamTitle, escapeHtml(L.t.teamSub(L.number(data.totals.prs), L.number(data.authors.length))))}
+      ${cards}
+      ${data.authors.length > authors.length ? `<p class="more">${escapeHtml(L.t.moreAuthors(data.authors.length - authors.length))}</p>` : ""}
+      ${footnote(escapeHtml(`${source} ${L.t.teamNoteTail}`))}
+   </section>`;
+};
+
+// --- 3: AI ----------------------------------------------------------------------------------
+
+/** Adds the token reports of several machines into one model list. */
+export const mergeUsage = (byLogin) => {
+   const models = new Map();
+   let sessions = 0;
+   let subagents = 0;
+   for (const usage of Object.values(byLogin ?? {})) {
+      sessions += usage.sessions ?? 0;
+      subagents += usage.subagents ?? 0;
+      for (const m of usage.models ?? []) {
+         const item = models.get(m.model) ?? {
+            model: m.model,
+            responses: 0,
+            input: 0,
+            output: 0,
+            read: 0,
+            write5m: 0,
+            write1h: 0,
+            usd: m.usd === null ? null : 0,
+         };
+         for (const k of ["responses", "input", "output", "read", "write5m", "write1h"])
+            item[k] += m[k];
+         if (item.usd !== null && m.usd !== null) item.usd += m.usd;
+         models.set(m.model, item);
+      }
+   }
+   return { models: [...models.values()], sessions, subagents };
+};
+
+const aiSlide = (data, total, L) => {
+   const usd = (n) => (n > 0 && n < 1 ? "&lt;$1" : `$${L.number(n)}`);
+   const usage = mergeUsage(data.ai?.tokens);
+   const fresh = (m) => m.input + m.output + m.write5m + m.write1h;
+   const all = (m) => fresh(m) + m.read;
+   const tokens = usage.models.reduce((s, m) => s + all(m), 0);
+   const reads = usage.models.reduce((s, m) => s + m.read, 0);
+   const freshTotal = usage.models.reduce((s, m) => s + fresh(m), 0);
+   const dollars = usage.models.reduce((s, m) => s + (m.usd ?? 0), 0);
+   const commits = data.authors.reduce((s, a) => s + (a.commits ?? 0), 0);
+   const aiCommits = data.authors.reduce((s, a) => s + (a.aiCommits ?? 0), 0);
+   const hasTokens = (a) => Boolean(data.ai?.tokens?.[a.login]);
+
+   const models = [...usage.models].sort((a, b) => all(b) - all(a)).slice(0, 5);
+   const maxModel = Math.max(1, ...models.map(all));
+   const modelRows = models
+      .map(
+         (m) => `
+         <tr>
+            <td class="m">${escapeHtml(modelLabel(m.model))}</td>
+            <td><span class="track"><i style="width:${Math.max(2, (all(m) / maxModel) * 100).toFixed(1)}%;background:${modelColor(m.model)}"></i></span></td>
+            <td class="r">${L.tokens(all(m))}</td>
+            <td class="r">${L.tokens(fresh(m))}</td>
+            <td class="r">${m.usd === null ? "—" : m.usd < 1 ? usd(m.usd) : `≈${usd(m.usd)}`}</td>
+         </tr>`,
+      )
+      .join("");
+
+   // Commit trailers: per author, the share of each AI co-author; commits without AI — grey
+   const trailerRows = data.authors
+      .slice(0, 3)
+      .map((a) => {
+         const entries = Object.entries(a.models ?? {}).sort((x, y) => y[1] - x[1]);
+         const plain = Math.max(0, (a.commits ?? 0) - (a.aiCommits ?? 0));
+         const segments = [
+            ...entries.map(
+               ([name, n]) => `<i style="flex:${n};background:${modelColor(name)}"></i>`,
+            ),
+            plain ? `<i style="flex:${plain};background:var(--stroke)"></i>` : "",
+         ].join("");
+         const legend = [
+            ...entries.map(
+               ([name, n]) =>
+                  `<span><i style="background:${modelColor(name)}"></i>${escapeHtml(name.replace(/^Claude\s+/, ""))} <b>${n}</b></span>`,
+            ),
+            plain
+               ? `<span><i style="background:var(--stroke)"></i>${L.t.noAi} <b>${plain}</b></span>`
+               : "",
+         ].join("");
+         return `
+         <div class="trailer">
+            <div class="trailer-head"><b>${escapeHtml(firstName(a.name))}</b><span class="muted">${escapeHtml(L.t.withAi(L.number(a.aiCommits ?? 0), L.number(a.commits ?? 0)))}</span></div>
+            <div class="stack">${segments}</div>
+            <div class="legend">${legend}</div>
+         </div>`;
+      })
+      .join("");
+
+   const who = (list) => list.map((a) => firstName(a.name)).join(", ");
+   const withTokens = data.authors.filter(hasTokens);
+   const without = data.authors.filter((a) => !hasTokens(a)).slice(0, 3);
+   const note = [
+      withTokens.length ? L.t.tokensFrom(who(withTokens)) : L.t.noTokenData,
+      without.length ? L.t.trailersOnly(who(without)) : "",
+   ]
+      .filter(Boolean)
+      .join(" ");
+
+   const aiKpi = kpi(
+      L.percent(aiCommits, commits),
+      L.t.aiCommits,
+      `${L.number(aiCommits)} / ${L.number(commits)}`,
+   );
+   const tools = new Set(data.authors.flatMap((a) => Object.keys(a.models ?? {})));
+   // Without a token export only the commit trailers are known
+   const kpis = models.length
+      ? [
+           kpi(L.tokens(tokens), L.t.totalTokens, L.t.fromCache(L.percent(reads, tokens))),
+           kpi(L.tokens(freshTotal), L.t.newTokens, L.t.noCacheReads),
+           kpi(L.number(usage.sessions), L.t.sessions, L.t.subagents(L.number(usage.subagents))),
+           aiKpi,
+        ]
+      : [aiKpi, kpi(L.number(tools.size), L.t.aiTools)];
+
+   return `
+   <section class="slide">
+      ${header(data, 3, total)}
+      ${heading(L.t.aiTitle, L.t.aiSub)}
+      <div class="kpis" style="--n:${kpis.length}">${kpis.join("")}</div>
+      ${
+         models.length
+            ? `<p class="price">${L.t.price(usd(dollars))}</p>
+      <div class="card">
+         <div class="card-title">${L.t.models}</div>
+         <table class="models">
+            <thead><tr><th>${L.t.model}</th><th></th><th class="r">${L.t.total}</th><th class="r">${L.t.fresh}</th><th class="r">${L.t.cost}</th></tr></thead>
+            <tbody>${modelRows}</tbody>
+         </table>
+      </div>`
+            : ""
+      }
+      <div class="card">
+         <div class="card-title">${L.t.trailers} <span class="muted">Co-Authored-By</span></div>
+         ${trailerRows}
+      </div>
+      ${footnote(escapeHtml(note))}
+   </section>`;
+};
+
+const SLIDES = [
+   ["01-overview", overviewSlide],
+   ["02-team", teamSlide],
+   ["03-ai", aiSlide],
+];
+export const SLIDE_NAMES = SLIDES.map(([name]) => name);
+
+/** The AI image is left out when the week has neither a token export nor an AI co-author. */
+const hasAi = (data) =>
+   Object.keys(data.ai?.tokens ?? {}).length > 0 || data.authors.some((a) => a.aiCommits > 0);
+
+/** Names of the images this week gets. */
+export const slideNames = (data) => SLIDE_NAMES.filter((name) => name !== "03-ai" || hasAi(data));
+export const SLIDE_SIZE = { width: 1080, height: 1350 };
+
+const fontFaces = (fonts) =>
+   Object.entries(fonts)
+      .map(
+         ([weight, base64]) =>
+            `@font-face{font-family:"Outfit";font-weight:${weight};font-style:normal;src:url(data:font/woff2;base64,${base64}) format("woff2");}`,
+      )
+      .join("\n");
+
+/**
+ * The whole page. `fonts` — `{ 400: base64, … }` (empty — system font), `logoSvg` — inline SVG
+ * markup for the header, `lang` — `uz` or `en`, `themeLabels` — from the config.
+ */
+export const renderHtml = (
+   data,
+   { fonts = {}, logoSvg = null, lang = "uz", themeLabels = [] } = {},
+) => {
+   const L = locale(lang);
+   const withLogo = { ...data, logoSvg };
+   const shown = SLIDES.filter(([name]) => slideNames(data).includes(name));
+   const slides = shown
+      .map(([name, slide]) =>
+         slide(withLogo, shown.length, L, { themeLabels }).replace(
+            '<section class="slide',
+            `<section data-name="${name}" class="slide`,
+         ),
+      )
+      .join("\n");
+   return `<!doctype html>
+<html lang="${L.lang}">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(L.t.overviewTitle)} · ${escapeHtml(L.range(data.from, data.to))}</title>
+<style>
+${fontFaces(fonts)}
+:root{
+   --bg:#09090b;--card:#18181b;--card-2:#27272a;--fg:#fafafa;--muted:#a1a1aa;--accent:#50d95b;
+   /* A slightly lighter border survives JPEG recompression in chat apps */
+   --line:color-mix(in oklab,var(--fg) 14%,var(--card));--stroke:#3f3f46;--track:#27272a;
+   /* Category hues: bars and dots only, never text */
+   --c1:oklch(0.74 0.17 149);--c2:oklch(0.7 0.14 255);--c3:oklch(0.8 0.14 70);--c4:oklch(0.7 0.16 295);
+   --c5:oklch(0.72 0.17 15);--c6:oklch(0.76 0.12 200);--c7:oklch(0.72 0.18 335);
+   --c2-dim:color-mix(in srgb,var(--c2) 45%,var(--card));
+   /* Status: added / deleted lines and release state */
+   --add:oklch(76.5% 0.177 163.223);--add-text:oklch(84.5% 0.143 164.978);
+   --del-text:oklch(80.8% 0.114 19.571);--warn-line:oklch(82.8% 0.189 84.429);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;font-family:"Outfit",system-ui,sans-serif;color:var(--fg);-webkit-font-smoothing:antialiased}
+.slide{position:relative;width:${SLIDE_SIZE.width}px;height:${SLIDE_SIZE.height}px;overflow:hidden;padding:48px 56px 44px;display:flex;flex-direction:column;gap:18px;background:var(--bg)}
+.slide+.slide{margin-top:24px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:22px;color:var(--muted);height:40px;flex:none}
+.brand{display:flex;align-items:center;gap:14px;font-weight:500}
+.brand svg{height:40px;width:auto;fill:var(--accent)}
+.mark{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--accent);color:#0b1a0d;font-weight:700;font-size:22px}
+.page{padding:4px 14px;border:1px solid var(--line);border-radius:999px;font-size:22px;font-variant-numeric:tabular-nums}
+.heading{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex:none}
+h1{font-size:68px;font-weight:700;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.sub{font-size:26px;color:var(--muted);margin-top:12px}
+.badge{display:flex;align-items:center;gap:14px;padding:14px 22px;border:1px solid var(--line);border-radius:20px;background:var(--card);flex:none}
+.badge i{width:12px;height:12px;border-radius:50%;flex:none}
+.badge.ok i{background:var(--add)}.badge.wait i{background:var(--warn-line)}
+.badge span{display:flex;flex-direction:column;line-height:1.2}
+.badge b{font-size:24px;font-weight:600}
+.badge small{font-size:22px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 26px}
+.card.grow{flex:1;min-height:0}
+.card-title{font-size:24px;font-weight:600;margin-bottom:14px}
+.card-title .muted{font-weight:400;font-size:22px;margin-left:6px}
+.muted{color:var(--muted)}
+.add{color:var(--add-text)}.del{color:var(--del-text)}
+.foot{margin-top:auto;font-size:22px;color:var(--muted);line-height:1.35;flex:none}
+.more{color:var(--muted);font-size:22px}
+svg.chart{display:block;overflow:visible}
+svg text{font-family:"Outfit",system-ui,sans-serif;fill:var(--fg)}
+svg .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+svg .zero{fill:var(--muted);font-weight:400}
+svg .xl{font-size:22px;fill:var(--muted);font-weight:500}
+svg .xl.hi{fill:var(--fg);font-weight:700}
+svg .axis{stroke:var(--stroke);stroke-width:1}
+.kpis{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:14px;flex:none}
+.kpi{padding:16px 22px;display:flex;flex-direction:column;gap:6px}
+.kpi-value{font-size:46px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi-label{font-size:22px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-sub{font-size:22px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:-2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:none}
+.bars{list-style:none;display:flex;flex-direction:column;gap:10px}
+.bars li{display:grid;grid-template-columns:164px 1fr 100px;align-items:center;gap:14px;font-size:22px}
+.bl{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{display:block;height:14px;border-radius:7px;background:var(--track);overflow:hidden}
+.track i{display:block;height:100%;border-radius:7px}
+.bv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(var(--n),1fr);padding:18px 0;flex:none}
+.stat{display:flex;align-items:center;gap:14px;padding:0 26px}
+.stat+.stat{border-left:1px solid var(--line)}
+.stat b{font-size:40px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat span{display:flex;flex-direction:column;font-size:22px;line-height:1.2}
+.stat em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.author{display:flex;flex-direction:column;gap:10px;flex:none;padding-top:18px;padding-bottom:10px}
+.who{display:flex;align-items:center;gap:16px}
+.avatar{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--card-2);color:var(--fg);font-weight:600;font-size:22px;box-shadow:inset 0 0 0 1px var(--line);flex:none}
+.name{font-size:30px;font-weight:600}
+.login{font-size:22px;color:var(--muted)}
+.author-stats{display:flex;flex-wrap:wrap;gap:4px 26px;font-size:24px;color:var(--muted);font-variant-numeric:tabular-nums}
+.author-stats b{font-weight:700;font-size:28px;color:var(--fg)}
+.author-stats b.add{color:var(--add-text)}.author-stats b.del{color:var(--del-text)}
+.highlights{list-style:none;display:flex;flex-direction:column}
+.highlights li{display:flex;align-items:baseline;gap:14px;padding:7px 0;border-top:1px solid var(--line);font-size:24px;line-height:1.3}
+.hl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl b{font-weight:600}
+.ref{color:var(--muted);font-size:22px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.price{font-size:24px;flex:none;margin-top:-4px}
+.price b{font-weight:600}
+table.models{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.models th{font-size:22px;font-weight:400;color:var(--muted);text-align:left;padding:0 8px 10px}
+.models th.r{text-align:right}
+.models td{font-size:24px;padding:12px 8px;border-top:1px solid var(--line)}
+.models td.m{font-weight:600;white-space:nowrap;width:170px}
+.models td:nth-child(2){width:300px}
+.r{text-align:right;white-space:nowrap}
+.trailer{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.trailer:first-of-type{border-top:0;padding-top:0}
+.trailer-head{display:flex;justify-content:space-between;align-items:baseline;font-size:24px}
+.trailer-head b{font-weight:600}
+.trailer-head .muted{font-size:22px}
+.stack{display:flex;height:16px;border-radius:8px;overflow:hidden;gap:2px;background:var(--track)}
+.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:22px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:3px}
+.legend b{color:var(--fg);font-weight:600}
+</style>
+</head>
+<body>
+${slides}
+</body>
+</html>
+`;
+};
