@@ -9,7 +9,7 @@ import { readClaudeUsage } from "../src/ai.mjs";
 import { collect, localDate, weekRange } from "../src/collect.mjs";
 import { loadConfig } from "../src/config.mjs";
 import { createGit, defaultRef, gh, gitEnv, repoFromRemote } from "../src/git.mjs";
-import { writeHighlights } from "../src/highlights.mjs";
+import { linesPerAuthor, writeHighlights } from "../src/highlights.mjs";
 import { LOCALES, locale } from "../src/i18n.mjs";
 import { renderHtml, SLIDE_SIZE, slideNames } from "../src/render.mjs";
 
@@ -216,6 +216,7 @@ const loadData = async () => {
       data.themes,
       useLlm ? askClaude : null,
       locale(config.lang).llmLanguage,
+      linesPerAuthor(Math.min(3, data.authors.length)),
    );
    return data;
 };

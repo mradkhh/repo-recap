@@ -4,6 +4,9 @@
 
 export const PER_AUTHOR = 7;
 
+/** Lines that fit under each author card: one author gets the whole image. */
+export const linesPerAuthor = (authors) => (authors <= 1 ? 15 : authors === 2 ? PER_AUTHOR : 4);
+
 /** Short name of a title: `Design system: kit and …` → `Design system`. */
 export const shortHead = (title) => {
    const conventional = title.match(/^[a-z]+(?:\([^)]*\))?!?:\s*(.*)$/);
@@ -38,6 +41,7 @@ export const autoHighlight = (theme) => ({
    author: theme.author,
    number: theme.number,
    prs: theme.prs.length,
+   ...(theme.kind ? { kind: theme.kind, date: theme.date } : {}),
    head: shortHead(theme.title),
    text: restOf(theme.title) || (theme.prs.length === 1 ? shortHead(theme.prs[0].title) : ""),
 });
@@ -50,7 +54,8 @@ export const llmPrompt = (themes, language) => {
    }));
    return `You write one-line highlights for a weekly engineering recap image. Write in ${language}.
 For each group write:
-- "head": the feature name, 1–3 words. Keep product terms exactly as they appear in the titles.
+- "head": the feature or area name, 1–3 words. Keep product terms exactly as they appear in the titles.
+A group is a PR theme, a merged branch, or the commits of one day; "prs" holds PR or commit titles.
 - "text": what was done this week, at most 48 characters, starts lowercase, no trailing period, no issue or PR numbers, no emoji.
 Prefer concrete outcomes over process words. Do not invent facts that are not in the titles.
 Return only a JSON object, no prose, no code fence: {"g1": {"head": "...", "text": "..."}, ...} with exactly these keys.
@@ -83,8 +88,8 @@ export const parseLlm = (answer, themes) => {
  * Lines and their source. `ask(prompt) → string` — usually `claude -p`; `null` — no LLM.
  * An LLM error never stops the recap.
  */
-export const writeHighlights = (themes, ask, language = "English") => {
-   const picked = pickThemes(themes);
+export const writeHighlights = (themes, ask, language = "English", limit = PER_AUTHOR) => {
+   const picked = pickThemes(themes, limit);
    if (!ask || !picked.length) return { source: "auto", items: picked.map(autoHighlight) };
    try {
       return { source: "llm", items: parseLlm(ask(llmPrompt(picked, language)), picked) };
