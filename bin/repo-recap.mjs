@@ -6,29 +6,34 @@ import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { readClaudeUsage } from "../src/ai.mjs";
-import { collect, localDate, weekRange } from "../src/collect.mjs";
+import { collect } from "../src/collect.mjs";
 import { loadConfig } from "../src/config.mjs";
 import { createGit, defaultRef, gh, gitEnv, repoFromRemote } from "../src/git.mjs";
 import { linesPerAuthor, writeHighlights } from "../src/highlights.mjs";
 import { LOCALES, locale } from "../src/i18n.mjs";
+import { localDate, PERIODS, periodRange, periodSlug } from "../src/period.mjs";
 import { renderHtml, SLIDE_SIZE, slideNames } from "../src/render.mjs";
 
 const require = createRequire(import.meta.url);
 const { version } = require("../package.json");
 
-const HELP = `repo-recap ${version} — a week of a GitHub repo as three 1080×1350 PNG images
+const HELP = `repo-recap ${version} — a day, week, month or year of a GitHub repo as 1080×1350 PNG images
 
 Usage: run inside a git clone with a GitHub "origin" remote and a logged-in gh CLI.
 
   repo-recap                          this week, Monday → today
   repo-recap --from 2026-12-14        another week (--to defaults to its Sunday)
+  repo-recap --period day             today
+  repo-recap --period month           this month, 1st → today
+  repo-recap --period year --from 2025-01-01   a whole past year
   repo-recap --data .recap/2026-12-14/recap.json   redraw without network
   repo-recap --ai-export me.json      only this machine's AI tokens, for a teammate
   repo-recap --ai teammate.json       add a teammate's token export
 
 Options:
-  --from, --to <YYYY-MM-DD>   week range
-  --out <dir>                 output folder (default .recap/<from>/ in the repo root)
+  --period <${PERIODS.join("|")}>  recap period (default week)
+  --from, --to <YYYY-MM-DD>   start and end; month and year start on the 1st of the month or year of --from
+  --out <dir>                 output folder (default .recap/<monday>/, .recap/month-2026-12/, … in the repo root)
   --data <recap.json>         render saved data, skip git and GitHub
   --ref <remote/branch>       branch to read (default the remote default branch)
   --config <file.json>       settings file (default .recap.json in the repo root)
@@ -50,6 +55,7 @@ Settings can live in .recap.json in the repo root; see the README.
 
 const { values: args } = parseArgs({
    options: {
+      period: { type: "string" },
       from: { type: "string" },
       to: { type: "string" },
       out: { type: "string" },
@@ -111,18 +117,33 @@ if (!root && !args.data) fail("not inside a git repository (or pass --data <reca
 if (args.config && !existsSync(args.config)) fail(`config not found: ${args.config}`);
 const config = loadConfig(
    root ?? process.cwd(),
-   { lang: args.lang, ref: args.ref, tz: args.tz, prod: args.prod, logo: args.logo },
+   {
+      lang: args.lang,
+      period: args.period,
+      ref: args.ref,
+      tz: args.tz,
+      prod: args.prod,
+      logo: args.logo,
+   },
    args.config ? resolve(args.config) : undefined,
 );
 if (!LOCALES[config.lang])
    fail(`unknown --lang "${config.lang}": use ${Object.keys(LOCALES).join(" or ")}`);
+if (!PERIODS.includes(config.period))
+   fail(`unknown --period "${config.period}": use ${PERIODS.join(", ")}`);
 
-const range = () =>
-   weekRange({
-      today: localDate(new Date().toISOString(), config.tz),
-      from: args.from,
-      to: args.to,
-   });
+const range = () => {
+   try {
+      return periodRange({
+         period: config.period,
+         today: localDate(new Date().toISOString(), config.tz),
+         from: args.from,
+         to: args.to,
+      });
+   } catch (error) {
+      fail(error.message);
+   }
+};
 
 // --- AI usage of this machine ----------------------------------------------------------------
 
@@ -145,7 +166,14 @@ const machineUsage = async (git, week) => {
       tz: config.tz,
       prefixes: repoPrefixes(git),
    });
-   return { login, from: week.from, to: week.to, source: "claude-code", ...usage };
+   return {
+      login,
+      period: week.period,
+      from: week.from,
+      to: week.to,
+      source: "claude-code",
+      ...usage,
+   };
 };
 
 if (args["ai-export"]) {
@@ -193,7 +221,9 @@ const loadData = async () => {
    }
    const ref = config.ref || defaultRef(git);
    const week = range();
-   log(`Week: ${week.from} → ${week.to} (${ref})`);
+   log(
+      `${week.period[0].toUpperCase()}${week.period.slice(1)}: ${week.from} → ${week.to} (${ref})`,
+   );
    const data = collect({
       git,
       gh: (ghArgs) => gh(ghArgs, root),
@@ -206,7 +236,8 @@ const loadData = async () => {
    if (own?.sessions) tokens[own.login] = own;
    for (const file of args.ai) {
       const usage = JSON.parse(readFileSync(file, "utf8"));
-      if (usage.from !== week.from) log(`${file}: another week (${usage.from}) — added anyway`);
+      if (usage.from !== week.from || usage.to !== week.to)
+         log(`${file}: another period (${usage.from} → ${usage.to}) — added anyway`);
       tokens[usage.login] = usage;
    }
    data.ai = { tokens };
@@ -217,6 +248,7 @@ const loadData = async () => {
       useLlm ? askClaude : null,
       locale(config.lang).llmLanguage,
       linesPerAuthor(Math.min(3, data.authors.length)),
+      week.period,
    );
    return data;
 };
@@ -282,7 +314,7 @@ const isIgnored = (dir) => {
 // --- Render ----------------------------------------------------------------------------------
 
 const data = await loadData();
-const out = resolve(args.out ?? join(root ?? process.cwd(), ".recap", data.from));
+const out = resolve(args.out ?? join(root ?? process.cwd(), ".recap", periodSlug(data)));
 mkdirSync(out, { recursive: true });
 if (!args.data) {
    writeFileSync(join(out, "recap.json"), `${JSON.stringify(data, null, 2)}\n`);
@@ -296,6 +328,7 @@ writeFileSync(
       logoSvg: loadLogo(),
       lang: config.lang,
       themeLabels: config.themeLabels,
+      insights: config.insights,
    }),
 );
 
