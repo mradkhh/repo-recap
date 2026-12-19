@@ -42,6 +42,8 @@ export const DEFAULTS = {
    ],
    /** Extra folders whose Claude Code sessions count as this repo (worktrees elsewhere). */
    aiPaths: [],
+   /** Delivery chain, e.g. `["dev", "beta", "main"]`; empty — `ref` and `prod`. */
+   stages: [],
    /** Limits of the conclusion rules on the «how we work» image; see `INSIGHT_DEFAULTS`. */
    insights: {},
    /** SVG file with one `<path>` for the header logo; empty — the repo initial. */

@@ -1,7 +1,7 @@
 {
    "name": "repo-recap",
-   "version": "0.2.0",
-   "description": "Day, week, month or year recap of a GitHub repo as shareable PNGs: overview, who did what, how we work, timeline and AI usage",
+   "version": "0.3.0",
+   "description": "Day, week, month or year recap of a GitHub repo as shareable PNGs: overview, who did what, how we work, timeline, work in flight and AI usage",
    "type": "module",
    "bin": {
       "repo-recap": "bin/repo-recap.mjs"

@@ -2214,5 +2214,168 @@
          "lines": 67600,
          "themes": ["Payments: retry failed Stripe webhooks", "Admin: bulk price editor"]
       }
-   ]
+   ],
+   "inFlight": {
+      "at": "2026-12-20T17:30:00Z",
+      "branch": "main",
+      "stages": [
+         {
+            "name": "main",
+            "last": {
+               "at": "2026-12-20T15:12:00Z",
+               "kind": "pr_merge"
+            }
+         },
+         {
+            "name": "staging",
+            "last": {
+               "at": "2026-12-17T10:40:00Z",
+               "kind": "push"
+            }
+         },
+         {
+            "name": "production",
+            "last": {
+               "at": "2026-12-17T16:05:00Z",
+               "kind": "pr_merge"
+            }
+         }
+      ],
+      "gaps": [
+         {
+            "from": "main",
+            "to": "staging",
+            "equal": false,
+            "items": [
+               {
+                  "number": 2391,
+                  "title": "Cart: save for later",
+                  "at": "2026-12-20T15:12:00Z"
+               },
+               {
+                  "number": 2388,
+                  "title": "Search: typo-tolerant product search",
+                  "at": "2026-12-19T11:02:00Z"
+               },
+               {
+                  "number": 2385,
+                  "title": "Admin: bulk price editor",
+                  "at": "2026-12-18T09:30:00Z"
+               },
+               {
+                  "number": 2380,
+                  "title": "fix(web): price rounding on mobile",
+                  "at": "2026-12-17T14:20:00Z"
+               }
+            ],
+            "oldest": "2026-12-17T14:20:00Z"
+         },
+         {
+            "from": "staging",
+            "to": "production",
+            "equal": true,
+            "items": [],
+            "oldest": null
+         }
+      ],
+      "prs": [
+         {
+            "number": 2402,
+            "title": "Checkout: Apple Pay and Google Pay",
+            "owner": "mira",
+            "draft": false,
+            "createdAt": "2026-12-16T08:00:00Z",
+            "ageDays": 4,
+            "added": 2140,
+            "deleted": 380,
+            "commitsInRange": 14,
+            "lastCommitAt": "2026-12-20T16:40:00Z"
+         },
+         {
+            "number": 2398,
+            "title": "Inventory: multi-warehouse stock",
+            "owner": "leopark",
+            "draft": true,
+            "createdAt": "2026-12-12T10:00:00Z",
+            "ageDays": 8,
+            "added": 5320,
+            "deleted": 1210,
+            "commitsInRange": 9,
+            "lastCommitAt": "2026-12-19T18:10:00Z"
+         },
+         {
+            "number": 2405,
+            "title": "Design system: date picker",
+            "owner": "sam-o",
+            "draft": false,
+            "createdAt": "2026-12-19T09:00:00Z",
+            "ageDays": 1,
+            "added": 640,
+            "deleted": 45,
+            "commitsInRange": 5,
+            "lastCommitAt": "2026-12-20T12:00:00Z"
+         },
+         {
+            "number": 2390,
+            "title": "Orders: partial refunds",
+            "owner": "leopark",
+            "draft": false,
+            "createdAt": "2026-12-15T13:00:00Z",
+            "ageDays": 5,
+            "added": 310,
+            "deleted": 90,
+            "commitsInRange": 2,
+            "lastCommitAt": "2026-12-18T15:00:00Z"
+         },
+         {
+            "number": 2311,
+            "title": "Search: rewrite the indexer",
+            "owner": "mira",
+            "draft": true,
+            "createdAt": "2026-11-28T09:00:00Z",
+            "ageDays": 22,
+            "added": 7800,
+            "deleted": 2900,
+            "commitsInRange": 0,
+            "lastCommitAt": "2026-12-02T10:00:00Z"
+         }
+      ],
+      "branches": [
+         {
+            "branch": "spike/edge-cache",
+            "owner": "leopark",
+            "added": 420,
+            "deleted": 12,
+            "lastCommitAt": "2026-12-19T20:00:00Z",
+            "commitsInRange": 3
+         }
+      ],
+      "authors": [
+         {
+            "login": "mira",
+            "name": "Mira Chen",
+            "commits": 14,
+            "added": 9940,
+            "deleted": 3280,
+            "prs": 2
+         },
+         {
+            "login": "leopark",
+            "name": "Leo Park",
+            "commits": 14,
+            "added": 6050,
+            "deleted": 1312,
+            "prs": 2
+         },
+         {
+            "login": "sam-o",
+            "name": "Sam Okafor",
+            "commits": 5,
+            "added": 640,
+            "deleted": 45,
+            "prs": 1
+         }
+      ],
+      "commits": 33
+   }
 }

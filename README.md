@@ -1,6 +1,6 @@
 # repo-recap
 
-A day, week, month or year of a GitHub repository as shareable images: **overview**, **who did what**, **how we work**, a **timeline** (month and year) and **AI usage**.
+A day, week, month or year of a GitHub repository as shareable images: **overview**, **who did what**, **how we work**, a **timeline** (month and year), **in flight** (work not merged yet) and **AI usage**.
 Portrait 1080×1350 (rendered at 2×), dark theme, sized for a phone screen and a team chat.
 
 [O'zbekcha](README.uz.md)
@@ -9,9 +9,9 @@ Portrait 1080×1350 (rendered at 2×), dark theme, sized for a phone screen and 
 | --- | --- | --- |
 | ![Overview](examples/en/01-overview.png) | ![Who did what](examples/en/02-team.png) | ![How we work](examples/en/03-health.png) |
 
-| Year in review | Year timeline | AI |
+| In flight | Year timeline | AI |
 | --- | --- | --- |
-| ![Year in review](examples/en/year/01-overview.png) | ![Year timeline](examples/en/year/04-timeline.png) | ![AI](examples/en/05-ai.png) |
+| ![In flight](examples/en/05-inflight.png) | ![Year timeline](examples/en/year/04-timeline.png) | ![AI](examples/en/06-ai.png) |
 
 The images above are made from fake data: [a week](examples/fixture.json), [a year](examples/fixture-year.json).
 
@@ -51,7 +51,15 @@ Needs:
 
 **4 — Timeline** (month and year only). One row per week of a month or per month of a year: commits, PRs and the 1–2 biggest themes of that row. On top: the busiest week or month, the longest streak and the busiest day.
 
-**5 — AI.** Tokens per model from the local Claude Code sessions in this repo. Cache share, sessions and subagents. The cost at Anthropic API list prices. The share of commits that have an AI `Co-Authored-By` trailer, per author and per model. The image is left out when the period has no AI data.
+**5 — In flight** (only when the period ends today). Work that is not on the branch yet:
+- **Delivery** — the chain from `stages` (e.g. `dev → beta → main`): when each branch last changed, and what waits for the next one. Equal trees count as in sync, also after a squash release.
+- **Open PRs** into the branch, drafts too: lines, age, commits made in the period. The busiest ones are listed.
+- **Branches without a PR** that changed in the period (a branch with a merged or closed PR is left out).
+- **Who works on what** — commits per person in the period (each commit once) and their open PRs.
+
+These numbers stay apart: the other images count only merged work.
+
+**6 — AI.** Tokens per model from the local Claude Code sessions in this repo. Cache share, sessions and subagents. The cost at Anthropic API list prices. The share of commits that have an AI `Co-Authored-By` trailer, per author and per model. The image is left out when the period has no AI data.
 
 ## How the numbers are counted
 
@@ -78,6 +86,8 @@ Needs:
 | ! Overtime | > `overtimeShare` (25%) of commits at night (22–06) or on weekends |
 | ! / ✓ Backlog | open issues grew or shrank over the period |
 | ! Stale PRs | PRs open for 14+ days (only when the period ends today) |
+| ! Waiting stage | a change has waited for the next stage (beta, main) more than `stageWaitDays` (3) days |
+| ! Huge open PR | an open PR with more than `bigOpenPrLines` (5000) lines, open more than `staleDays` (14) days |
 | ✓ Streak, new people, cleanup | 5+ days in a row with commits; new contributors; more lines deleted than added |
 
 PR rules need `minPrs` (3) PRs, commit rules `minCommits` (10) commits. The image shows at most `max` (5) lines: warnings first, at least one good line kept.
@@ -133,6 +143,7 @@ To change a line, edit `recap.json` and render it again with `--data`.
    "tz": "Europe/Berlin",
    "ref": "origin/dev",
    "prod": "main",
+   "stages": ["dev", "beta", "main"],
    "themeLabels": ["epic", "spec"],
    "themeLinkPrefix": "Parent:",
    "ignoreLabelPrefixes": ["stage"],
@@ -152,6 +163,7 @@ To change a line, edit `recap.json` and render it again with `--data`.
 | `chips` | The bottom strip: `{ "label": "migrations", "pattern": "…" }` counts added files that match. |
 | `aiPaths` | More folders whose Claude Code sessions count for this repo. |
 | `period` | `day`, `week`, `month` or `year`; `--period` overrides it. |
+| `stages` | Delivery chain for the in-flight image, first the read branch. Empty — `ref` and `prod`. |
 | `insights` | Limits of the conclusion rules (see the table above); any key can be left out. |
 
 ## Privacy

@@ -712,12 +712,152 @@ const timelineSlide = (data, total, L, options = {}) => {
    </section>`;
 };
 
+// --- 5: in flight (work not on the branch yet) -------------------------------------------------
+
+const clock = (iso, tz) =>
+   new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+   }).format(new Date(iso));
+
+const MAX_OPEN_PRS = 4;
+
+const inFlightSlide = (data, total, L, options = {}) => {
+   const f = data.inFlight;
+   const F = L.f;
+   const when = (iso) => (iso ? `${L.day(localDay(iso, data.tz))} ${clock(iso, data.tz)}` : "—");
+   const since = (iso) => L.duration(Math.max(0, (Date.parse(f.at) - Date.parse(iso)) / 3_600_000));
+   const nameOf = (login) =>
+      f.authors.find((a) => a.login === login)?.name ?? login.replace(/^git:/, "");
+   const lines = (added, deleted) =>
+      `<b class="add">+${L.short(added)}</b> / <b class="del">${MINUS}${L.short(deleted)}</b>`;
+
+   // Delivery chain: nodes with their last change, a status on each arrow
+   const parts = [];
+   f.stages.forEach((stage, i) => {
+      if (i > 0) {
+         const gap = f.gaps[i - 1];
+         const state = gap.equal ? "ok" : gap.items.length ? "wait" : "diff";
+         const label = gap.equal
+            ? F.equal
+            : gap.items.length
+              ? F.waiting(
+                   gap.items.length,
+                   gap.items.every((x) => x.number),
+                )
+              : F.differ;
+         const age = gap.oldest ? `<small>${escapeHtml(F.since(since(gap.oldest)))}</small>` : "";
+         parts.push(
+            `<div class="st-gap ${state}"><span>${escapeHtml(label)}</span><i></i>${age}</div>`,
+         );
+      }
+      parts.push(
+         `<div class="st-node"><b>${escapeHtml(stage.name)}</b><small>${escapeHtml(when(stage.last?.at))}</small></div>`,
+      );
+   });
+   const waitingLists = f.gaps
+      .filter((g) => g.items.length)
+      .map((g) => {
+         const shown = g.items.slice(0, 2);
+         return `<div class="st-list"><ul>${shown
+            .map(
+               (x) =>
+                  `<li><span class="muted">${escapeHtml(g.from)} → ${escapeHtml(g.to)}</span> ${x.number ? `<b>#${x.number}</b> ` : ""}${escapeHtml(x.title)}</li>`,
+            )
+            .join("")}</ul></div>`;
+      })
+      .join("");
+   // Only two waiting changes per step fit; the rest is a count in the title
+   const hidden = f.gaps
+      .filter((g) => g.items.length > 2)
+      .map(
+         (g) =>
+            ` <span class="muted">· ${escapeHtml(g.from)} → ${escapeHtml(g.to)}: ${escapeHtml(F.more(g.items.length - 2))}</span>`,
+      )
+      .join("");
+   const track =
+      f.stages.length > 1
+         ? `<div class="card"><div class="card-title">${F.track}${hidden}</div><div class="st-track">${parts.join("")}</div>${waitingLists}</div>`
+         : "";
+
+   const work = [...f.prs, ...f.branches];
+   const added = work.reduce((s, x) => s + (x.added ?? 0), 0);
+   const deleted = work.reduce((s, x) => s + (x.deleted ?? 0), 0);
+   const drafts = f.prs.filter((p) => p.draft).length;
+   const kpis = [
+      kpi(L.number(f.prs.length), F.openPrs, drafts ? F.drafts(L.number(drafts)) : ""),
+      kpi(L.number(f.commits), F.commits, F.thisPeriod),
+      kpi(L.short(added + deleted), F.lines),
+      kpi(L.number(f.branches.length), F.branches),
+   ];
+
+   const shownPrs = f.prs.slice(0, MAX_OPEN_PRS);
+   const prRows = shownPrs
+      .map((p) => {
+         const meta = [
+            nameOf(p.owner),
+            L.h.days(p.ageDays),
+            p.commitsInRange ? F.commitsInRange(p.commitsInRange) : F.noCommits,
+            p.draft ? "draft" : "",
+         ]
+            .filter(Boolean)
+            .join(" · ");
+         return `<li${p.commitsInRange ? "" : ' class="quiet"'}><div class="fl-row"><b>#${p.number}</b><span class="fl-t">${escapeHtml(p.title)}</span><span class="fl-l">${lines(p.added, p.deleted)}</span></div><div class="fl-meta">${escapeHtml(meta)}</div></li>`;
+      })
+      .join("");
+   const morePrs = f.prs.length - shownPrs.length;
+   const prCard = f.prs.length
+      ? `<div class="card"><div class="card-title">${F.prsTitle} <span class="muted">${escapeHtml(F.into(f.branch))}${morePrs > 0 ? ` · ${escapeHtml(F.morePrs(morePrs))}` : ""}</span></div><ul class="fl">${prRows}</ul></div>`
+      : "";
+
+   const authorRows = f.authors
+      .slice(0, 3)
+      .map(
+         (a) =>
+            `<li><span>${escapeHtml(a.name)}</span><b>${escapeHtml(F.authorLine(L.number(a.commits), L.number(a.prs)))}</b></li>`,
+      )
+      .join("");
+   const branchRows = f.branches
+      .slice(0, 2)
+      .map(
+         (b) =>
+            `<li><span>${escapeHtml(b.branch)}</span><b>${escapeHtml(L.h.commitsN(b.commitsInRange))}</b></li>`,
+      )
+      .join("");
+   const moreBranches = f.branches.length - 2;
+   const authorsCard = authorRows
+      ? `<div class="card${branchRows ? "" : " wide"}"><div class="card-title">${F.authors}</div><ul class="records">${authorRows}</ul></div>`
+      : "";
+   const branchesCard = branchRows
+      ? `<div class="card${authorRows ? "" : " wide"}"><div class="card-title">${F.branchesTitle}</div><ul class="records">${branchRows}${moreBranches > 0 ? `<li class="muted">${escapeHtml(F.moreBranches(moreBranches))}</li>` : ""}</ul></div>`
+      : "";
+
+   return `
+   <section class="slide">
+      ${header(data, options.index ?? 5, total)}
+      ${heading(F.title, escapeHtml(F.sub(f.branch, L.day(localDay(f.at, data.tz)))))}
+      ${track}
+      <div class="kpis">${kpis.join("")}</div>
+      ${prCard}
+      ${authorsCard || branchesCard ? `<div class="grid2">${authorsCard}${branchesCard}</div>` : ""}
+   </section>`;
+};
+
+/** Something to show: open PRs, branches, or a stage that waits. */
+const hasInFlight = (data) => {
+   const f = data.inFlight;
+   return Boolean(f && (f.prs.length || f.branches.length || f.gaps.some((g) => !g.equal)));
+};
+
 const SLIDES = [
    ["01-overview", overviewSlide],
    ["02-team", teamSlide],
    ["03-health", healthSlide],
    ["04-timeline", timelineSlide],
-   ["05-ai", aiSlide],
+   ["05-inflight", inFlightSlide],
+   ["06-ai", aiSlide],
 ];
 export const SLIDE_NAMES = SLIDES.map(([name]) => name);
 
@@ -729,7 +869,8 @@ const SHOWN = {
    "03-health": (data) => Boolean(data.health),
    "04-timeline": (data) =>
       (data.period === "month" || data.period === "year") && (data.timeline ?? []).length > 0,
-   "05-ai": hasAi,
+   "05-inflight": hasInFlight,
+   "06-ai": hasAi,
 };
 
 /** Names of the images this period gets. Older `recap.json` files have no health or timeline. */
@@ -820,7 +961,7 @@ svg .axis{stroke:var(--stroke);stroke-width:1}
 .kpi-value{font-size:46px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpi-label{font-size:22px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi-sub{font-size:22px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:-2px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:none}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;flex:none}
 .card.wide{grid-column:1/-1}
 .bars{list-style:none;display:flex;flex-direction:column;gap:10px}
 .bars li{display:grid;grid-template-columns:164px 1fr 100px;align-items:center;gap:14px;font-size:22px}
@@ -875,6 +1016,35 @@ table.models{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nu
 .insights li{display:flex;align-items:flex-start;gap:14px;font-size:24px;line-height:1.3}
 .insights i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-style:normal;font-weight:700;font-size:20px;flex:none;color:#0b0b0d}
 .insights .good i{background:var(--add)}.insights .warn i{background:var(--warn-line)}
+.st-track{display:flex;align-items:center;gap:10px}
+.st-node{display:flex;flex-direction:column;gap:2px;padding:12px 18px;border-radius:16px;background:var(--card-2);border:1px solid var(--line);flex:none}
+.st-node b{font-size:26px;font-weight:700}
+.st-node small{font-size:20px;color:var(--muted);white-space:nowrap}
+.st-gap{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.st-gap span{font-size:22px;font-weight:600;white-space:nowrap}
+.st-gap small{font-size:20px;color:var(--muted);white-space:nowrap}
+.st-gap i{display:block;width:100%;height:4px;border-radius:2px;background:var(--stroke);position:relative}
+.st-gap i::after{content:"";position:absolute;right:-2px;top:-6px;border:8px solid transparent;border-left:12px solid var(--stroke);border-right:0}
+.st-gap.ok span{color:var(--add-text)}.st-gap.ok i,.st-gap.ok i::after{background:var(--add)}
+.st-gap.ok i::after{background:none;border-left-color:var(--add)}
+.st-gap.wait span{color:var(--warn-line)}.st-gap.wait i{background:var(--warn-line)}
+.st-gap.wait i::after{border-left-color:var(--warn-line)}
+.st-gap.diff span{color:var(--muted)}
+.st-list{margin-top:14px;font-size:22px}
+.st-list ul{list-style:none;margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.st-list li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-list b{font-weight:600}
+.fl{list-style:none;display:flex;flex-direction:column}
+.fl li{padding:8px 0;border-top:1px solid var(--line)}
+.fl li:first-child{border-top:0;padding-top:0}
+.fl li.quiet{opacity:.6}
+.fl-row{display:flex;align-items:baseline;gap:12px;font-size:24px}
+.fl-row>b{font-weight:700;font-variant-numeric:tabular-nums}
+.fl-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-l{white-space:nowrap;font-size:22px;color:var(--muted);font-variant-numeric:tabular-nums}
+.fl-l b{font-weight:600}
+.fl-meta{font-size:21px;color:var(--muted);margin-top:2px}
+.records li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .timeline{list-style:none;display:flex;flex-direction:column}
 .timeline li{padding:12px 0;border-top:1px solid var(--line)}
 .timeline li:first-child{border-top:0;padding-top:0}

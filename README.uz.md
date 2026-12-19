@@ -1,6 +1,6 @@
 # repo-recap
 
-GitHub repo'ning bir kuni, haftasi, oyi yoki yili rasmlarda: **umumiy**, **kim nima qildi**, **ish sifati**, **xronika** (oy va yil) va **AI**.
+GitHub repo'ning bir kuni, haftasi, oyi yoki yili rasmlarda: **umumiy**, **kim nima qildi**, **ish sifati**, **xronika** (oy va yil), **yo'ldagi ishlar** (hali merge bo'lmagan ish) va **AI**.
 Portret 1080×1350 (2× sifatda), qorong'i tema. Telefon ekrani va jamoa chati uchun.
 
 [English](README.md)
@@ -9,9 +9,9 @@ Portret 1080×1350 (2× sifatda), qorong'i tema. Telefon ekrani va jamoa chati u
 | --- | --- | --- |
 | ![Umumiy](examples/uz/01-overview.png) | ![Kim nima qildi](examples/uz/02-team.png) | ![Ish sifati](examples/uz/03-health.png) |
 
-| Yil yakuni | Yil xronikasi | AI |
+| Yo'ldagi ishlar | Yil xronikasi | AI |
 | --- | --- | --- |
-| ![Yil yakuni](examples/uz/year/01-overview.png) | ![Yil xronikasi](examples/uz/year/04-timeline.png) | ![AI](examples/uz/05-ai.png) |
+| ![Yo'ldagi ishlar](examples/uz/05-inflight.png) | ![Yil xronikasi](examples/uz/year/04-timeline.png) | ![AI](examples/uz/06-ai.png) |
 
 Rasmlar soxta ma'lumotdan chizilgan: [hafta](examples/fixture.json), [yil](examples/fixture-year.json).
 
@@ -51,7 +51,15 @@ Kerak bo'ladi:
 
 **4 — Xronika** (faqat oy va yil). Oyda har hafta, yilda har oy bitta qator: commit, PR va shu bo'lakning eng katta 1–2 mavzusi. Yuqorida eng faol hafta/oy, eng uzun seriya va eng faol kun.
 
-**5 — AI.** Shu repo'dagi lokal Claude Code sessiyalaridan modellar bo'yicha tokenlar. Kesh ulushi, sessiya va subagent soni. Anthropic API ro'yxat narxidagi qiymat. AI `Co-Authored-By` trailer'i bor commit'lar ulushi, muallif va model bo'yicha. Davrda AI ma'lumoti bo'lmasa, bu rasm chizilmaydi.
+**5 — Yo'ldagi ishlar** (faqat davr bugun tugasa). Branch'ga hali tushmagan ish:
+- **Yetkazish yo'li** — `stages` zanjiri (masalan `dev → beta → main`): har branch oxirgi marta qachon o'zgargani va keyingisini nima kutayotgani. Tree'lar teng bo'lsa — «teng», squash relizdan keyin ham.
+- **Ochiq PR'lar** (draft ham): qator, yoshi, davrdagi commit'lar. Eng faollari ro'yxatda.
+- **PR'siz branch'lar** — davrda o'zgargan, PR'i yo'q branch'lar. Merge bo'lgan yoki yopilgan PR'i bor branch chiqmaydi.
+- **Kim nimada ishlayapti** — har odamning davrdagi commit'lari (har commit bir marta) va ochiq PR'lari.
+
+Bu raqamlar alohida turadi: qolgan rasmlar faqat merge bo'lgan ishni sanaydi.
+
+**6 — AI.** Shu repo'dagi lokal Claude Code sessiyalaridan modellar bo'yicha tokenlar. Kesh ulushi, sessiya va subagent soni. Anthropic API ro'yxat narxidagi qiymat. AI `Co-Authored-By` trailer'i bor commit'lar ulushi, muallif va model bo'yicha. Davrda AI ma'lumoti bo'lmasa, bu rasm chizilmaydi.
 
 ## Raqamlar qanday sanaladi
 
@@ -78,6 +86,8 @@ Kerak bo'ladi:
 | ! Ortiqcha yuklama | commit'larning > 25% tunda (22–06) yoki dam olish kuni |
 | ! / ✓ Backlog | davr oxirida ochiq issue ko'paydi yoki kamaydi |
 | ! Eski PR'lar | 14 kundan ortiq ochiq PR (davr bugun tugasa) |
+| ! Navbat kutyapti | o'zgarish keyingi bosqichni (beta, main) 3 kundan ortiq kutyapti |
+| ! Katta ochiq PR | 5000+ qatorli PR 14 kundan ortiq ochiq |
 | ✓ Seriya, yangi muallif, kod tozalandi | 5+ kun ketma-ket commit; yangi muallif; o'chirilgan qator qo'shilgandan ko'p |
 
 Rasmda ko'pi bilan 5 ta xulosa: avval ogohlantirishlar, kamida bitta yaxshi xulosa qoladi. Chegaralarni `.recap.json` → `insights` o'zgartiradi (kalitlar [inglizcha README'da](README.md#settings-file)).

@@ -1,6 +1,7 @@
 // The period's data from git history and GitHub as one plain JSON object. Read-only.
 // Drawing is in `render.mjs`, the CLI in `bin/repo-recap.mjs`.
 
+import { collectInFlight, stageNames } from "./inflight.mjs";
 import { activityGrid, busiestDay, longestStreak, prSizes, prSpeed } from "./metrics.mjs";
 import {
    addDays,
@@ -837,6 +838,33 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
       if (latest) release = { tag: latest.tagName, at: latest.publishedAt };
    }
 
+   // --- Work not on the branch yet: only a period that ends today describes it
+   const inFlight =
+      to === today
+         ? collectInFlight({
+              git,
+              gh,
+              slug,
+              remote: ref.split("/")[0],
+              branch,
+              stages: stageNames({ stages: config.stages ?? [], branch, prod: config.prod }),
+              inRange,
+              readCommits: (args) =>
+                 git
+                    .lines("log", "--no-merges", "--format=%H%x09%cI%x09%an%x09%s", ...args)
+                    .map((line) => {
+                       const [sha, date, author, ...subject] = line.split("\t");
+                       return { sha, date, author, subject: subject.join(" ") };
+                    })
+                    .filter((c) => inRange(c.date)),
+              lines: (a, b) => sumLines(numstat(a, b), isGenerated),
+              loginOf,
+              nameOf: (login) => authors.get(login)?.name,
+              isBot,
+              now: now ?? new Date().toISOString(),
+           })
+         : null;
+
    return {
       repo: slug,
       ref,
@@ -885,5 +913,6 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
          quality,
       },
       timeline,
+      inFlight,
    };
 };

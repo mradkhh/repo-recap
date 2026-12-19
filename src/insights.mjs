@@ -22,6 +22,11 @@ export const INSIGHT_DEFAULTS = {
    /** Fewer items than this make no conclusion. */
    minPrs: 3,
    minCommits: 10,
+   /** A change waits for the next stage (beta, main) longer than this, days. */
+   stageWaitDays: 3,
+   /** An open PR bigger than this, lines, and open longer than `staleDays`. */
+   bigOpenPrLines: 5000,
+   staleDays: 14,
    /** Lines on the image. */
    max: 5,
 };
@@ -83,6 +88,27 @@ export const insights = (data, overrides = {}) => {
       else if (change < 0) add("good", "backlogDown", { change: -change, end: h.backlog.end });
    }
    if (h.stalePrs > 0) add("warn", "stalePrs", { count: h.stalePrs }, 1);
+
+   const f = data.inFlight;
+   if (f) {
+      const at = Date.parse(f.at);
+      for (const gap of f.gaps ?? []) {
+         if (!gap.oldest) continue;
+         const days = Math.floor((at - Date.parse(gap.oldest)) / 86_400_000);
+         if (days > o.stageWaitDays)
+            add("warn", "stageWaiting", { to: gap.to, count: gap.items.length, days }, 2);
+      }
+      const big = (f.prs ?? [])
+         .filter((p) => p.added + p.deleted > o.bigOpenPrLines && p.ageDays > o.staleDays)
+         .sort((a, b) => b.added + b.deleted - (a.added + a.deleted))[0];
+      if (big)
+         add(
+            "warn",
+            "bigOpenPr",
+            { number: big.number, lines: big.added + big.deleted, days: big.ageDays },
+            1,
+         );
+   }
 
    if (h.streak?.days >= 5 && h.streak.days >= Math.min(data.days.length, 7))
       add("good", "streak", { days: h.streak.days });

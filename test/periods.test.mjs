@@ -153,6 +153,7 @@ test("activity grid, streak, busiest day", () => {
 const healthy = () => {
    const data = load("fixture.json");
    data.totals = { ...data.totals, prs: 10, commits: 50, added: 100, deleted: 50 };
+   delete data.inFlight;
    data.health = {
       speed: { medianHours: 30, noReview: 1, p90Hours: 40, reviewsPerPr: 1 },
       sizes: { S: 5, M: 4, L: 1, XL: 0 },
@@ -259,14 +260,21 @@ const clean = (html) => !/NaN|undefined|Infinity|\[object/.test(html);
 
 test("HTML: a week gets the health image, a year the timeline too", () => {
    const week = load("fixture.json");
-   assert.deepEqual(slideNames(week), ["01-overview", "02-team", "03-health", "05-ai"]);
+   assert.deepEqual(slideNames(week), [
+      "01-overview",
+      "02-team",
+      "03-health",
+      "05-inflight",
+      "06-ai",
+   ]);
    const year = load("fixture-year.json");
    assert.deepEqual(slideNames(year), [
       "01-overview",
       "02-team",
       "03-health",
       "04-timeline",
-      "05-ai",
+      "05-inflight",
+      "06-ai",
    ]);
    for (const lang of ["uz", "en"]) {
       assert.ok(clean(renderHtml(week, { lang })), `week ${lang}`);
@@ -276,7 +284,7 @@ test("HTML: a week gets the health image, a year the timeline too", () => {
    assert.ok(en.includes("Year in review"));
    assert.ok(en.includes("Commits per month"));
    assert.ok(en.includes("Year timeline"));
-   assert.ok(en.includes(">5/5<"));
+   assert.ok(en.includes(">6/6<"));
    assert.ok(renderHtml(year, { lang: "uz" }).includes("Yil yakuni"));
 });
 
