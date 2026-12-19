@@ -426,11 +426,18 @@ test("model label", () => {
 
 const clean = (html) => !/NaN|undefined|Infinity|\[object/.test(html);
 
-test("HTML: three images in both languages, no empty values", () => {
-   assert.deepEqual(SLIDE_NAMES, ["01-overview", "02-team", "03-ai"]);
+test("HTML: five images in both languages, no empty values", () => {
+   assert.deepEqual(SLIDE_NAMES, [
+      "01-overview",
+      "02-team",
+      "03-health",
+      "04-timeline",
+      "05-inflight",
+      "06-ai",
+   ]);
    for (const lang of ["uz", "en"]) {
       const html = renderHtml(fixture(), { lang, themeLabels: ["epic"] });
-      assert.equal(html.match(/<section data-name=/g).length, 3);
+      assert.equal(html.match(/<section data-name=/g).length, 5);
       assert.ok(clean(html), lang);
    }
    const en = renderHtml(fixture(), { lang: "en", themeLabels: ["epic"] });
@@ -469,21 +476,21 @@ test("HTML: chips with zero files are hidden", () => {
    assert.ok(html.includes('style="--n:2"'));
 });
 
-test("HTML: no AI data — two images; trailers only — no token table", () => {
+test("HTML: no AI data — four images; trailers only — no token table", () => {
    const data = fixture();
    data.ai = { tokens: {} };
    let html = renderHtml(data, { lang: "en" });
-   assert.equal(html.match(/<section data-name=/g).length, 3);
+   assert.equal(html.match(/<section data-name=/g).length, 5);
    assert.ok(!html.includes('class="models"'));
    assert.ok(html.includes("AI tools in commits"));
    for (const a of data.authors) {
       a.aiCommits = 0;
       a.models = {};
    }
-   assert.deepEqual(slideNames(data), ["01-overview", "02-team"]);
+   assert.deepEqual(slideNames(data), ["01-overview", "02-team", "03-health", "05-inflight"]);
    html = renderHtml(data, { lang: "en" });
-   assert.equal(html.match(/<section data-name=/g).length, 2);
-   assert.ok(html.includes(">2/2<"));
+   assert.equal(html.match(/<section data-name=/g).length, 4);
+   assert.ok(html.includes(">4/4<"));
 });
 
 test("HTML: an empty week still renders", () => {

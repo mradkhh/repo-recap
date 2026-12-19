@@ -1,35 +1,22 @@
-// The week's data from git history and GitHub as one plain JSON object. Read-only.
+// The period's data from git history and GitHub as one plain JSON object. Read-only.
 // Drawing is in `render.mjs`, the CLI in `bin/repo-recap.mjs`.
 
-const DAY = 86_400_000;
+import { collectInFlight, stageNames } from "./inflight.mjs";
+import { activityGrid, busiestDay, longestStreak, prSizes, prSpeed } from "./metrics.mjs";
+import {
+   addDays,
+   bucketKeys,
+   bucketOf,
+   localDate,
+   localParts,
+   searchWindows,
+   timelineRanges,
+} from "./period.mjs";
 
-/** `YYYY-MM-DD` of an ISO time in `tz`. */
-export const localDate = (iso, tz) =>
-   new Intl.DateTimeFormat("en-CA", {
-      timeZone: tz,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-   }).format(new Date(iso));
+export { addDays, localDate, weekRange } from "./period.mjs";
 
-export const addDays = (date, n) =>
-   new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-
-/**
- * Week range. Without `from` — Monday of the week of `today`. Without `to` — Sunday or today,
- * whichever comes first, so an unfinished week shows no future days.
- */
-export const weekRange = ({ today, from, to }) => {
-   const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
-   const start = from ?? addDays(today, -weekday);
-   const sunday = addDays(start, 6);
-   // biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
-   const end = to ?? (sunday < today ? sunday : today);
-   if (end < start) throw new Error(`Bad range: ${start} > ${end}`);
-   const days = [];
-   for (let day = start; day <= end; day = addDays(day, 1)) days.push(day);
-   return { from: start, to: end, days };
-};
+/** Git's empty tree: the base of a range that starts with the root commit. */
+export const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 export const anyMatch = (patterns) => {
    const list = patterns.map((p) => new RegExp(p));
@@ -304,12 +291,13 @@ export const chipCounts = (files, chips) =>
    });
 
 /**
- * The week. `git` — `createGit`, `gh` — args → JSON, `repo` — `{ owner, name }`,
+ * The period. `range` — `periodRange` result (`period` defaults to `week`). `git` — `createGit`, `gh` — args → JSON, `repo` — `{ owner, name }`,
  * `config` — `loadConfig` result (needs `ref`, `tz`, `generated`, `themeLabels`, …).
  */
 export const collect = ({ git, gh, repo, config, range, now }) => {
    const { ref, tz } = config;
    const { from, to, days } = range;
+   const period = range.period ?? "week";
    const isGenerated = anyMatch(config.generated);
    const isBot = anyMatch(config.bots ?? []);
    const inRange = (iso) => {
@@ -317,8 +305,16 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
       return day >= from && day <= to;
    };
    const slug = `${repo.owner}/${repo.name}`;
-   // GitHub search works in UTC: ask one day wider, then filter by local day
-   const wide = `${addDays(from, -1)}..${addDays(to, 1)}`;
+   // GitHub search works in UTC and returns at most 1000 results: ask one day wider, month by
+   // month, then filter by local day and drop duplicates
+   const windows = searchWindows(from, to);
+   const searchAll = (args, qualifier) => {
+      const seen = new Map();
+      for (const window of windows)
+         for (const item of gh([...args, "--search", `${qualifier}:${window}`]))
+            seen.set(item.number, item);
+      return [...seen.values()];
+   };
 
    // --- Git: first-parent commits of the range → base..head
    const firstParent = git
@@ -335,7 +331,8 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
          const list = parents.split(" ");
          return {
             sha,
-            parent: list[0],
+            // The root commit has no parent: diff it against the empty tree
+            parent: list[0] || EMPTY_TREE,
             merge: list.length > 1,
             date,
             author,
@@ -344,7 +341,9 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
       })
       .filter((c) => inRange(c.date));
    const head = firstParent.at(-1)?.sha ?? git.run("rev-parse", ref);
-   const base = firstParent[0]?.parent || head;
+   const base = firstParent[0]?.parent ?? head;
+   // `a..b`; from the empty tree — everything reachable from `b`
+   const span = (a, b) => (a === EMPTY_TREE ? b : `${a}..${b}`);
 
    const numstat = (a, b) =>
       a === b ? [] : parseNumstat(git.lines("diff", "--numstat", "--no-renames", a, b));
@@ -364,26 +363,27 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
             return { sha, date, author, subject, models: aiModels(trailers) };
          })
          .filter((c) => inRange(c.date));
-   const weekCommits = base === head ? [] : readLog(`${base}..${head}`);
+   const rangeCommits = base === head ? [] : readLog(span(base, head));
    const addedFiles =
       base === head ? [] : git.lines("diff", "--name-only", "--diff-filter=A", base, head);
 
    // --- GitHub: PRs merged into `ref`
    const branch = ref.replace(/^[^/]+\//, "");
-   const merged = gh([
-      "pr",
-      "list",
-      "--repo",
-      slug,
-      "--state",
+   const merged = searchAll(
+      [
+         "pr",
+         "list",
+         "--repo",
+         slug,
+         "--state",
+         "merged",
+         "--limit",
+         "1000",
+         "--json",
+         "number,title,createdAt,mergedAt,author,baseRefName,mergeCommit,headRefName,body,additions,deletions,reviews",
+      ],
       "merged",
-      "--search",
-      `merged:${wide}`,
-      "--limit",
-      "1000",
-      "--json",
-      "number,title,mergedAt,author,baseRefName,mergeCommit,headRefName,body",
-   ]).filter((pr) => inRange(pr.mergedAt));
+   ).filter((pr) => inRange(pr.mergedAt));
    const prs = merged
       .filter((pr) => pr.baseRefName === branch)
       .map((pr) => ({
@@ -391,8 +391,17 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
          title: cleanTitle(pr.title),
          author: pr.author?.login ?? "?",
          authorName: pr.author?.name || pr.author?.login || "?",
+         createdAt: pr.createdAt,
          mergedAt: pr.mergedAt,
          mergeCommit: pr.mergeCommit?.oid,
+         ghLines: (pr.additions ?? 0) + (pr.deletions ?? 0),
+         // Reviews by someone other than the author; comments-only reviews count too
+         reviews: (pr.reviews ?? []).filter((r) => r.author?.login !== pr.author?.login).length,
+         reviewers: new Set(
+            (pr.reviews ?? [])
+               .map((r) => r.author?.login)
+               .filter((login) => login && login !== pr.author?.login),
+         ).size,
          issues: linkedIssues(pr),
       }));
    const segments = prSegments(firstParent, prs);
@@ -406,7 +415,7 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
       const { added, deleted } = sumLines(numstat(segment.base, segment.head), isGenerated);
       // A merge PR brings older side-branch commits too: count only those in the range,
       // the same way as the total
-      const commits = readLog(`${segment.base}..${segment.head}`);
+      const commits = readLog(span(segment.base, segment.head));
       const models = {};
       for (const commit of commits) {
          inPrs.add(commit.sha);
@@ -544,34 +553,36 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
    }
 
    // --- Issues
-   const opened = gh([
-      "issue",
-      "list",
-      "--repo",
-      slug,
-      "--state",
-      "all",
-      "--search",
-      `created:${wide}`,
-      "--limit",
-      "1000",
-      "--json",
-      "number,createdAt,author",
-   ]).filter((issue) => inRange(issue.createdAt));
-   const closed = gh([
-      "issue",
-      "list",
-      "--repo",
-      slug,
-      "--state",
+   const opened = searchAll(
+      [
+         "issue",
+         "list",
+         "--repo",
+         slug,
+         "--state",
+         "all",
+         "--limit",
+         "1000",
+         "--json",
+         "number,createdAt,author",
+      ],
+      "created",
+   ).filter((issue) => inRange(issue.createdAt));
+   const closed = searchAll(
+      [
+         "issue",
+         "list",
+         "--repo",
+         slug,
+         "--state",
+         "closed",
+         "--limit",
+         "1000",
+         "--json",
+         "number,closedAt,stateReason,labels",
+      ],
       "closed",
-      "--search",
-      `closed:${wide}`,
-      "--limit",
-      "1000",
-      "--json",
-      "number,closedAt,stateReason,labels",
-   ])
+   )
       .filter((issue) => inRange(issue.closedAt))
       .map((issue) => ({ ...issue, labels: issue.labels.map((l) => l.name) }));
    const completed = closed.filter((i) => i.stateReason !== "NOT_PLANNED");
@@ -610,7 +621,7 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
       loginByName.set(pr.authorName.toLowerCase(), pr.author);
       loginByName.set(pr.author.toLowerCase(), pr.author);
    }
-   for (const commit of weekCommits) {
+   for (const commit of rangeCommits) {
       if (inPrs.has(commit.sha)) continue;
       const login = loginByName.get(commit.author.toLowerCase());
       const item = login ? author(login) : author(`git:${commit.author}`, commit.author);
@@ -642,14 +653,141 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
    }
 
    const commitTypes = {};
-   for (const c of weekCommits) {
+   for (const c of rangeCommits) {
       const type = commitType(c.subject);
       commitTypes[type] = (commitTypes[type] ?? 0) + 1;
    }
    const commitsByDay = countByDay(
       days,
-      weekCommits.map((c) => localDate(c.date, tz)),
+      rangeCommits.map((c) => localDate(c.date, tz)),
    );
+
+   // --- Chart buckets and when the team works
+   const moments = rangeCommits.map((c) => localParts(c.date, tz));
+   const keys = bucketKeys(period, days);
+   const bucketCounts = Object.fromEntries(keys.map((key) => [key, 0]));
+   for (const moment of moments) {
+      const key = bucketOf(period, moment);
+      if (key in bucketCounts) bucketCounts[key] += 1;
+   }
+
+   // --- PR speed and size. Lines: the first-parent segment without generated files, else
+   // GitHub's own count
+   for (const pr of prs) pr.lines = pr.added === null ? pr.ghLines : pr.added + pr.deleted;
+   const speed = prSpeed(prs);
+   const sizes = prs.length ? prSizes(prs) : null;
+
+   // --- New contributors: git names of the range that have no commit on `ref` before it
+   const before = new Set(
+      git
+         .lines("log", "--format=%an", `--before=${from}T00:00:00`, ref)
+         .map((name) => name.toLowerCase()),
+   );
+   const newNames = [...new Set(rangeCommits.map((c) => c.author))].filter(
+      (name) => !before.has(name.toLowerCase()) && !isBot(loginOf(name).replace(/^git:/, "")),
+   );
+   const newContributors = before.size ? newNames : [];
+
+   // --- Backlog: open issues at the end of the range. Search counts only, one request each;
+   // a failure (rate limit, no issues) leaves it out
+   const count = (query) => {
+      try {
+         return gh([
+            "api",
+            "-X",
+            "GET",
+            "search/issues",
+            "-f",
+            `q=repo:${slug} ${query}`,
+            "-f",
+            "per_page=1",
+         ]).total_count;
+      } catch {
+         return undefined;
+      }
+   };
+   let backlog = null;
+   const createdBy = count(`is:issue created:<=${to}`);
+   const closedBy = count(`is:issue closed:<=${to}`);
+   if (Number.isFinite(createdBy) && Number.isFinite(closedBy) && createdBy > 0) {
+      const end = Math.max(0, createdBy - closedBy);
+      backlog = { start: Math.max(0, end - opened.length + closed.length), end };
+   }
+
+   // --- PRs open for more than 14 days, known only for a range that ends today
+   let stalePrs = null;
+   const today = localDate(now ?? new Date().toISOString(), tz);
+   if (to === today) {
+      const limit = Date.parse(now ?? new Date().toISOString()) - 14 * 86_400_000;
+      stalePrs = gh([
+         "pr",
+         "list",
+         "--repo",
+         slug,
+         "--state",
+         "open",
+         "--limit",
+         "500",
+         "--json",
+         "number,createdAt,isDraft",
+      ]).filter((pr) => !pr.isDraft && Date.parse(pr.createdAt) < limit).length;
+   }
+
+   // --- Quality signals
+   const humanAuthors = [...authors.values()].filter((a) => !isBot(a.login.replace(/^git:/, "")));
+   const topAuthor = humanAuthors.reduce((a, b) => (b.commits > (a?.commits ?? -1) ? b : a), null);
+   const handRows = diffRows.filter((row) => !isGenerated(row.file));
+   const quality = {
+      fixCommits: commitTypes.fix ?? 0,
+      reverts: rangeCommits.filter((c) => /^revert\b/i.test(c.subject)).length,
+      testFiles: handRows.filter((row) => isTestFile(row.file)).length,
+      codeFiles: handRows.filter((row) => !isTestFile(row.file)).length,
+      topAuthor:
+         topAuthor && humanAuthors.length > 1
+            ? { name: topAuthor.name, commits: topAuthor.commits }
+            : null,
+      humanCommits: humanAuthors.reduce((s, a) => s + a.commits, 0),
+      // A repo that never links PRs to issues gets no signal for it
+      prsWithoutIssue: prs.some((pr) => pr.theme) ? prs.filter((pr) => !pr.theme).length : null,
+   };
+
+   // --- Timeline (month: weeks, year: months): numbers and the biggest themes of each row
+   const timeline = timelineRanges(period, days).map((row) => {
+      const inRow = (iso) => {
+         const day = localDate(iso, tz);
+         return day >= row.from && day <= row.to;
+      };
+      const rowPrs = prs.filter((pr) => inRow(pr.mergedAt));
+      const groups = new Map();
+      for (const pr of rowPrs) {
+         const theme = pr.theme ?? { number: pr.number, title: pr.title };
+         const group = groups.get(theme.number) ?? {
+            title: cleanTitle(theme.title),
+            prs: 0,
+            lines: 0,
+         };
+         group.prs += 1;
+         group.lines += pr.lines ?? 0;
+         groups.set(theme.number, group);
+      }
+      const direct = [...directGroups.values()].filter(
+         (g) => g.date >= row.from && g.date <= row.to,
+      );
+      const themes = groups.size
+         ? [...groups.values()]
+              .sort((a, b) => b.prs - a.prs || b.lines - a.lines)
+              .map((g) => g.title)
+         : direct.sort((a, b) => b.commits.length - a.commits.length).map((g) => g.title);
+      return {
+         ...row,
+         commits: rangeCommits.filter((c) => inRow(c.date)).length,
+         prs: rowPrs.length,
+         lines:
+            rowPrs.reduce((s, pr) => s + (pr.lines ?? 0), 0) +
+            direct.reduce((s, g) => s + g.added + g.deleted, 0),
+         themes: themes.slice(0, 2),
+      };
+   });
 
    // --- Release. A squash release never makes commit counts drop to zero, so the
    // production state is a tree comparison
@@ -700,15 +838,43 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
       if (latest) release = { tag: latest.tagName, at: latest.publishedAt };
    }
 
+   // --- Work not on the branch yet: only a period that ends today describes it
+   const inFlight =
+      to === today
+         ? collectInFlight({
+              git,
+              gh,
+              slug,
+              remote: ref.split("/")[0],
+              branch,
+              stages: stageNames({ stages: config.stages ?? [], branch, prod: config.prod }),
+              inRange,
+              readCommits: (args) =>
+                 git
+                    .lines("log", "--no-merges", "--format=%H%x09%cI%x09%an%x09%s", ...args)
+                    .map((line) => {
+                       const [sha, date, author, ...subject] = line.split("\t");
+                       return { sha, date, author, subject: subject.join(" ") };
+                    })
+                    .filter((c) => inRange(c.date)),
+              lines: (a, b) => sumLines(numstat(a, b), isGenerated),
+              loginOf,
+              nameOf: (login) => authors.get(login)?.name,
+              isBot,
+              now: now ?? new Date().toISOString(),
+           })
+         : null;
+
    return {
       repo: slug,
       ref,
       tz,
+      period,
       from,
       to,
       generatedAt: now ?? new Date().toISOString(),
       totals: {
-         commits: weekCommits.length,
+         commits: rangeCommits.length,
          prs: prs.length,
          merges: [...directGroups.values()].filter((g) => g.kind === "branch").length,
          issuesOpened: opened.length,
@@ -734,5 +900,19 @@ export const collect = ({ git, gh, repo, config, range, now }) => {
          .filter((a) => !isBot(a.login.replace(/^git:/, "")))
          .sort((a, b) => b.prs - a.prs || b.commits - a.commits),
       release,
+      buckets: keys.map((key) => ({ key, commits: bucketCounts[key] })),
+      health: {
+         speed,
+         sizes,
+         activity: activityGrid(moments),
+         busiest: busiestDay(days, commitsByDay),
+         streak: longestStreak(days, commitsByDay),
+         newContributors,
+         backlog,
+         stalePrs,
+         quality,
+      },
+      timeline,
+      inFlight,
    };
 };

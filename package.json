@@ -1,7 +1,7 @@
 {
    "name": "repo-recap",
-   "version": "0.1.0",
-   "description": "Weekly GitHub repo recap as three shareable PNGs: overview, who did what, and AI usage",
+   "version": "0.3.0",
+   "description": "Day, week, month or year recap of a GitHub repo as shareable PNGs: overview, who did what, how we work, timeline, work in flight and AI usage",
    "type": "module",
    "bin": {
       "repo-recap": "bin/repo-recap.mjs"
@@ -19,12 +19,14 @@
    "scripts": {
       "test": "node --test test/",
       "lint": "biome check .",
-      "demo": "node bin/repo-recap.mjs --data examples/fixture.json --lang en --out examples/en && node bin/repo-recap.mjs --data examples/fixture.json --lang uz --out examples/uz"
+      "demo": "node bin/repo-recap.mjs --data examples/fixture.json --lang en --out examples/en && node bin/repo-recap.mjs --data examples/fixture.json --lang uz --out examples/uz && node bin/repo-recap.mjs --data examples/fixture-year.json --lang en --out examples/en/year && node bin/repo-recap.mjs --data examples/fixture-year.json --lang uz --out examples/uz/year"
    },
    "keywords": [
       "github",
       "recap",
       "weekly",
+      "monthly",
+      "yearly",
       "changelog",
       "claude-code",
       "ai-usage",
