@@ -1,0 +1,2218 @@
+{
+   "repo": "acme/shop",
+   "ref": "origin/main",
+   "tz": "Europe/Berlin",
+   "from": "2026-01-01",
+   "to": "2026-12-20",
+   "generatedAt": "2026-12-20T18:00:00Z",
+   "totals": {
+      "commits": 3745,
+      "prs": 1209,
+      "issuesOpened": 1638,
+      "issuesClosed": 1482,
+      "issuesNotPlanned": 156,
+      "themesClosed": 234,
+      "added": 718572,
+      "deleted": 285361,
+      "files": 16072,
+      "generatedAdded": 382302
+   },
+   "days": [
+      {
+         "date": "2026-01-01",
+         "commits": 9
+      },
+      {
+         "date": "2026-01-02",
+         "commits": 12
+      },
+      {
+         "date": "2026-01-03",
+         "commits": 0
+      },
+      {
+         "date": "2026-01-04",
+         "commits": 1
+      },
+      {
+         "date": "2026-01-05",
+         "commits": 18
+      },
+      {
+         "date": "2026-01-06",
+         "commits": 10
+      },
+      {
+         "date": "2026-01-07",
+         "commits": 21
+      },
+      {
+         "date": "2026-01-08",
+         "commits": 18
+      },
+      {
+         "date": "2026-01-09",
+         "commits": 13
+      },
+      {
+         "date": "2026-01-10",
+         "commits": 1
+      },
+      {
+         "date": "2026-01-11",
+         "commits": 0
+      },
+      {
+         "date": "2026-01-12",
+         "commits": 16
+      },
+      {
+         "date": "2026-01-13",
+         "commits": 12
+      },
+      {
+         "date": "2026-01-14",
+         "commits": 18
+      },
+      {
+         "date": "2026-01-15",
+         "commits": 15
+      },
+      {
+         "date": "2026-01-16",
+         "commits": 16
+      },
+      {
+         "date": "2026-01-17",
+         "commits": 0
+      },
+      {
+         "date": "2026-01-18",
+         "commits": 0
+      },
+      {
+         "date": "2026-01-19",
+         "commits": 12
+      },
+      {
+         "date": "2026-01-20",
+         "commits": 14
+      },
+      {
+         "date": "2026-01-21",
+         "commits": 7
+      },
+      {
+         "date": "2026-01-22",
+         "commits": 9
+      },
+      {
+         "date": "2026-01-23",
+         "commits": 13
+      },
+      {
+         "date": "2026-01-24",
+         "commits": 1
+      },
+      {
+         "date": "2026-01-25",
+         "commits": 0
+      },
+      {
+         "date": "2026-01-26",
+         "commits": 11
+      },
+      {
+         "date": "2026-01-27",
+         "commits": 13
+      },
+      {
+         "date": "2026-01-28",
+         "commits": 10
+      },
+      {
+         "date": "2026-01-29",
+         "commits": 15
+      },
+      {
+         "date": "2026-01-30",
+         "commits": 21
+      },
+      {
+         "date": "2026-01-31",
+         "commits": 1
+      },
+      {
+         "date": "2026-02-01",
+         "commits": 0
+      },
+      {
+         "date": "2026-02-02",
+         "commits": 18
+      },
+      {
+         "date": "2026-02-03",
+         "commits": 15
+      },
+      {
+         "date": "2026-02-04",
+         "commits": 20
+      },
+      {
+         "date": "2026-02-05",
+         "commits": 13
+      },
+      {
+         "date": "2026-02-06",
+         "commits": 10
+      },
+      {
+         "date": "2026-02-07",
+         "commits": 0
+      },
+      {
+         "date": "2026-02-08",
+         "commits": 1
+      },
+      {
+         "date": "2026-02-09",
+         "commits": 11
+      },
+      {
+         "date": "2026-02-10",
+         "commits": 14
+      },
+      {
+         "date": "2026-02-11",
+         "commits": 9
+      },
+      {
+         "date": "2026-02-12",
+         "commits": 9
+      },
+      {
+         "date": "2026-02-13",
+         "commits": 11
+      },
+      {
+         "date": "2026-02-14",
+         "commits": 0
+      },
+      {
+         "date": "2026-02-15",
+         "commits": 1
+      },
+      {
+         "date": "2026-02-16",
+         "commits": 15
+      },
+      {
+         "date": "2026-02-17",
+         "commits": 13
+      },
+      {
+         "date": "2026-02-18",
+         "commits": 19
+      },
+      {
+         "date": "2026-02-19",
+         "commits": 14
+      },
+      {
+         "date": "2026-02-20",
+         "commits": 10
+      },
+      {
+         "date": "2026-02-21",
+         "commits": 0
+      },
+      {
+         "date": "2026-02-22",
+         "commits": 0
+      },
+      {
+         "date": "2026-02-23",
+         "commits": 9
+      },
+      {
+         "date": "2026-02-24",
+         "commits": 8
+      },
+      {
+         "date": "2026-02-25",
+         "commits": 18
+      },
+      {
+         "date": "2026-02-26",
+         "commits": 7
+      },
+      {
+         "date": "2026-02-27",
+         "commits": 8
+      },
+      {
+         "date": "2026-02-28",
+         "commits": 0
+      },
+      {
+         "date": "2026-03-01",
+         "commits": 0
+      },
+      {
+         "date": "2026-03-02",
+         "commits": 10
+      },
+      {
+         "date": "2026-03-03",
+         "commits": 12
+      },
+      {
+         "date": "2026-03-04",
+         "commits": 12
+      },
+      {
+         "date": "2026-03-05",
+         "commits": 12
+      },
+      {
+         "date": "2026-03-06",
+         "commits": 14
+      },
+      {
+         "date": "2026-03-07",
+         "commits": 0
+      },
+      {
+         "date": "2026-03-08",
+         "commits": 0
+      },
+      {
+         "date": "2026-03-09",
+         "commits": 10
+      },
+      {
+         "date": "2026-03-10",
+         "commits": 15
+      },
+      {
+         "date": "2026-03-11",
+         "commits": 9
+      },
+      {
+         "date": "2026-03-12",
+         "commits": 17
+      },
+      {
+         "date": "2026-03-13",
+         "commits": 10
+      },
+      {
+         "date": "2026-03-14",
+         "commits": 0
+      },
+      {
+         "date": "2026-03-15",
+         "commits": 0
+      },
+      {
+         "date": "2026-03-16",
+         "commits": 13
+      },
+      {
+         "date": "2026-03-17",
+         "commits": 8
+      },
+      {
+         "date": "2026-03-18",
+         "commits": 11
+      },
+      {
+         "date": "2026-03-19",
+         "commits": 8
+      },
+      {
+         "date": "2026-03-20",
+         "commits": 12
+      },
+      {
+         "date": "2026-03-21",
+         "commits": 0
+      },
+      {
+         "date": "2026-03-22",
+         "commits": 0
+      },
+      {
+         "date": "2026-03-23",
+         "commits": 13
+      },
+      {
+         "date": "2026-03-24",
+         "commits": 20
+      },
+      {
+         "date": "2026-03-25",
+         "commits": 18
+      },
+      {
+         "date": "2026-03-26",
+         "commits": 9
+      },
+      {
+         "date": "2026-03-27",
+         "commits": 14
+      },
+      {
+         "date": "2026-03-28",
+         "commits": 0
+      },
+      {
+         "date": "2026-03-29",
+         "commits": 1
+      },
+      {
+         "date": "2026-03-30",
+         "commits": 18
+      },
+      {
+         "date": "2026-03-31",
+         "commits": 20
+      },
+      {
+         "date": "2026-04-01",
+         "commits": 9
+      },
+      {
+         "date": "2026-04-02",
+         "commits": 8
+      },
+      {
+         "date": "2026-04-03",
+         "commits": 14
+      },
+      {
+         "date": "2026-04-04",
+         "commits": 0
+      },
+      {
+         "date": "2026-04-05",
+         "commits": 1
+      },
+      {
+         "date": "2026-04-06",
+         "commits": 8
+      },
+      {
+         "date": "2026-04-07",
+         "commits": 9
+      },
+      {
+         "date": "2026-04-08",
+         "commits": 14
+      },
+      {
+         "date": "2026-04-09",
+         "commits": 20
+      },
+      {
+         "date": "2026-04-10",
+         "commits": 12
+      },
+      {
+         "date": "2026-04-11",
+         "commits": 0
+      },
+      {
+         "date": "2026-04-12",
+         "commits": 0
+      },
+      {
+         "date": "2026-04-13",
+         "commits": 20
+      },
+      {
+         "date": "2026-04-14",
+         "commits": 10
+      },
+      {
+         "date": "2026-04-15",
+         "commits": 16
+      },
+      {
+         "date": "2026-04-16",
+         "commits": 8
+      },
+      {
+         "date": "2026-04-17",
+         "commits": 7
+      },
+      {
+         "date": "2026-04-18",
+         "commits": 0
+      },
+      {
+         "date": "2026-04-19",
+         "commits": 0
+      },
+      {
+         "date": "2026-04-20",
+         "commits": 14
+      },
+      {
+         "date": "2026-04-21",
+         "commits": 20
+      },
+      {
+         "date": "2026-04-22",
+         "commits": 13
+      },
+      {
+         "date": "2026-04-23",
+         "commits": 21
+      },
+      {
+         "date": "2026-04-24",
+         "commits": 11
+      },
+      {
+         "date": "2026-04-25",
+         "commits": 1
+      },
+      {
+         "date": "2026-04-26",
+         "commits": 1
+      },
+      {
+         "date": "2026-04-27",
+         "commits": 8
+      },
+      {
+         "date": "2026-04-28",
+         "commits": 7
+      },
+      {
+         "date": "2026-04-29",
+         "commits": 17
+      },
+      {
+         "date": "2026-04-30",
+         "commits": 11
+      },
+      {
+         "date": "2026-05-01",
+         "commits": 10
+      },
+      {
+         "date": "2026-05-02",
+         "commits": 1
+      },
+      {
+         "date": "2026-05-03",
+         "commits": 0
+      },
+      {
+         "date": "2026-05-04",
+         "commits": 13
+      },
+      {
+         "date": "2026-05-05",
+         "commits": 18
+      },
+      {
+         "date": "2026-05-06",
+         "commits": 18
+      },
+      {
+         "date": "2026-05-07",
+         "commits": 7
+      },
+      {
+         "date": "2026-05-08",
+         "commits": 15
+      },
+      {
+         "date": "2026-05-09",
+         "commits": 1
+      },
+      {
+         "date": "2026-05-10",
+         "commits": 0
+      },
+      {
+         "date": "2026-05-11",
+         "commits": 18
+      },
+      {
+         "date": "2026-05-12",
+         "commits": 19
+      },
+      {
+         "date": "2026-05-13",
+         "commits": 10
+      },
+      {
+         "date": "2026-05-14",
+         "commits": 13
+      },
+      {
+         "date": "2026-05-15",
+         "commits": 18
+      },
+      {
+         "date": "2026-05-16",
+         "commits": 1
+      },
+      {
+         "date": "2026-05-17",
+         "commits": 1
+      },
+      {
+         "date": "2026-05-18",
+         "commits": 8
+      },
+      {
+         "date": "2026-05-19",
+         "commits": 17
+      },
+      {
+         "date": "2026-05-20",
+         "commits": 19
+      },
+      {
+         "date": "2026-05-21",
+         "commits": 20
+      },
+      {
+         "date": "2026-05-22",
+         "commits": 15
+      },
+      {
+         "date": "2026-05-23",
+         "commits": 0
+      },
+      {
+         "date": "2026-05-24",
+         "commits": 1
+      },
+      {
+         "date": "2026-05-25",
+         "commits": 7
+      },
+      {
+         "date": "2026-05-26",
+         "commits": 8
+      },
+      {
+         "date": "2026-05-27",
+         "commits": 17
+      },
+      {
+         "date": "2026-05-28",
+         "commits": 14
+      },
+      {
+         "date": "2026-05-29",
+         "commits": 19
+      },
+      {
+         "date": "2026-05-30",
+         "commits": 1
+      },
+      {
+         "date": "2026-05-31",
+         "commits": 0
+      },
+      {
+         "date": "2026-06-01",
+         "commits": 11
+      },
+      {
+         "date": "2026-06-02",
+         "commits": 12
+      },
+      {
+         "date": "2026-06-03",
+         "commits": 20
+      },
+      {
+         "date": "2026-06-04",
+         "commits": 15
+      },
+      {
+         "date": "2026-06-05",
+         "commits": 8
+      },
+      {
+         "date": "2026-06-06",
+         "commits": 0
+      },
+      {
+         "date": "2026-06-07",
+         "commits": 0
+      },
+      {
+         "date": "2026-06-08",
+         "commits": 13
+      },
+      {
+         "date": "2026-06-09",
+         "commits": 17
+      },
+      {
+         "date": "2026-06-10",
+         "commits": 17
+      },
+      {
+         "date": "2026-06-11",
+         "commits": 14
+      },
+      {
+         "date": "2026-06-12",
+         "commits": 16
+      },
+      {
+         "date": "2026-06-13",
+         "commits": 0
+      },
+      {
+         "date": "2026-06-14",
+         "commits": 0
+      },
+      {
+         "date": "2026-06-15",
+         "commits": 19
+      },
+      {
+         "date": "2026-06-16",
+         "commits": 18
+      },
+      {
+         "date": "2026-06-17",
+         "commits": 14
+      },
+      {
+         "date": "2026-06-18",
+         "commits": 16
+      },
+      {
+         "date": "2026-06-19",
+         "commits": 10
+      },
+      {
+         "date": "2026-06-20",
+         "commits": 0
+      },
+      {
+         "date": "2026-06-21",
+         "commits": 1
+      },
+      {
+         "date": "2026-06-22",
+         "commits": 12
+      },
+      {
+         "date": "2026-06-23",
+         "commits": 21
+      },
+      {
+         "date": "2026-06-24",
+         "commits": 14
+      },
+      {
+         "date": "2026-06-25",
+         "commits": 17
+      },
+      {
+         "date": "2026-06-26",
+         "commits": 19
+      },
+      {
+         "date": "2026-06-27",
+         "commits": 0
+      },
+      {
+         "date": "2026-06-28",
+         "commits": 0
+      },
+      {
+         "date": "2026-06-29",
+         "commits": 20
+      },
+      {
+         "date": "2026-06-30",
+         "commits": 17
+      },
+      {
+         "date": "2026-07-01",
+         "commits": 13
+      },
+      {
+         "date": "2026-07-02",
+         "commits": 9
+      },
+      {
+         "date": "2026-07-03",
+         "commits": 16
+      },
+      {
+         "date": "2026-07-04",
+         "commits": 0
+      },
+      {
+         "date": "2026-07-05",
+         "commits": 0
+      },
+      {
+         "date": "2026-07-06",
+         "commits": 8
+      },
+      {
+         "date": "2026-07-07",
+         "commits": 21
+      },
+      {
+         "date": "2026-07-08",
+         "commits": 16
+      },
+      {
+         "date": "2026-07-09",
+         "commits": 11
+      },
+      {
+         "date": "2026-07-10",
+         "commits": 18
+      },
+      {
+         "date": "2026-07-11",
+         "commits": 0
+      },
+      {
+         "date": "2026-07-12",
+         "commits": 0
+      },
+      {
+         "date": "2026-07-13",
+         "commits": 15
+      },
+      {
+         "date": "2026-07-14",
+         "commits": 9
+      },
+      {
+         "date": "2026-07-15",
+         "commits": 14
+      },
+      {
+         "date": "2026-07-16",
+         "commits": 12
+      },
+      {
+         "date": "2026-07-17",
+         "commits": 19
+      },
+      {
+         "date": "2026-07-18",
+         "commits": 0
+      },
+      {
+         "date": "2026-07-19",
+         "commits": 0
+      },
+      {
+         "date": "2026-07-20",
+         "commits": 19
+      },
+      {
+         "date": "2026-07-21",
+         "commits": 21
+      },
+      {
+         "date": "2026-07-22",
+         "commits": 13
+      },
+      {
+         "date": "2026-07-23",
+         "commits": 11
+      },
+      {
+         "date": "2026-07-24",
+         "commits": 10
+      },
+      {
+         "date": "2026-07-25",
+         "commits": 1
+      },
+      {
+         "date": "2026-07-26",
+         "commits": 1
+      },
+      {
+         "date": "2026-07-27",
+         "commits": 15
+      },
+      {
+         "date": "2026-07-28",
+         "commits": 10
+      },
+      {
+         "date": "2026-07-29",
+         "commits": 21
+      },
+      {
+         "date": "2026-07-30",
+         "commits": 9
+      },
+      {
+         "date": "2026-07-31",
+         "commits": 19
+      },
+      {
+         "date": "2026-08-01",
+         "commits": 0
+      },
+      {
+         "date": "2026-08-02",
+         "commits": 0
+      },
+      {
+         "date": "2026-08-03",
+         "commits": 6
+      },
+      {
+         "date": "2026-08-04",
+         "commits": 4
+      },
+      {
+         "date": "2026-08-05",
+         "commits": 7
+      },
+      {
+         "date": "2026-08-06",
+         "commits": 5
+      },
+      {
+         "date": "2026-08-07",
+         "commits": 6
+      },
+      {
+         "date": "2026-08-08",
+         "commits": 0
+      },
+      {
+         "date": "2026-08-09",
+         "commits": 0
+      },
+      {
+         "date": "2026-08-10",
+         "commits": 7
+      },
+      {
+         "date": "2026-08-11",
+         "commits": 5
+      },
+      {
+         "date": "2026-08-12",
+         "commits": 8
+      },
+      {
+         "date": "2026-08-13",
+         "commits": 6
+      },
+      {
+         "date": "2026-08-14",
+         "commits": 7
+      },
+      {
+         "date": "2026-08-15",
+         "commits": 0
+      },
+      {
+         "date": "2026-08-16",
+         "commits": 0
+      },
+      {
+         "date": "2026-08-17",
+         "commits": 6
+      },
+      {
+         "date": "2026-08-18",
+         "commits": 4
+      },
+      {
+         "date": "2026-08-19",
+         "commits": 5
+      },
+      {
+         "date": "2026-08-20",
+         "commits": 6
+      },
+      {
+         "date": "2026-08-21",
+         "commits": 5
+      },
+      {
+         "date": "2026-08-22",
+         "commits": 0
+      },
+      {
+         "date": "2026-08-23",
+         "commits": 0
+      },
+      {
+         "date": "2026-08-24",
+         "commits": 6
+      },
+      {
+         "date": "2026-08-25",
+         "commits": 3
+      },
+      {
+         "date": "2026-08-26",
+         "commits": 5
+      },
+      {
+         "date": "2026-08-27",
+         "commits": 5
+      },
+      {
+         "date": "2026-08-28",
+         "commits": 7
+      },
+      {
+         "date": "2026-08-29",
+         "commits": 0
+      },
+      {
+         "date": "2026-08-30",
+         "commits": 0
+      },
+      {
+         "date": "2026-08-31",
+         "commits": 6
+      },
+      {
+         "date": "2026-09-01",
+         "commits": 23
+      },
+      {
+         "date": "2026-09-02",
+         "commits": 15
+      },
+      {
+         "date": "2026-09-03",
+         "commits": 21
+      },
+      {
+         "date": "2026-09-04",
+         "commits": 10
+      },
+      {
+         "date": "2026-09-05",
+         "commits": 1
+      },
+      {
+         "date": "2026-09-06",
+         "commits": 1
+      },
+      {
+         "date": "2026-09-07",
+         "commits": 25
+      },
+      {
+         "date": "2026-09-08",
+         "commits": 16
+      },
+      {
+         "date": "2026-09-09",
+         "commits": 13
+      },
+      {
+         "date": "2026-09-10",
+         "commits": 15
+      },
+      {
+         "date": "2026-09-11",
+         "commits": 20
+      },
+      {
+         "date": "2026-09-12",
+         "commits": 0
+      },
+      {
+         "date": "2026-09-13",
+         "commits": 1
+      },
+      {
+         "date": "2026-09-14",
+         "commits": 27
+      },
+      {
+         "date": "2026-09-15",
+         "commits": 26
+      },
+      {
+         "date": "2026-09-16",
+         "commits": 18
+      },
+      {
+         "date": "2026-09-17",
+         "commits": 9
+      },
+      {
+         "date": "2026-09-18",
+         "commits": 14
+      },
+      {
+         "date": "2026-09-19",
+         "commits": 1
+      },
+      {
+         "date": "2026-09-20",
+         "commits": 1
+      },
+      {
+         "date": "2026-09-21",
+         "commits": 16
+      },
+      {
+         "date": "2026-09-22",
+         "commits": 14
+      },
+      {
+         "date": "2026-09-23",
+         "commits": 19
+      },
+      {
+         "date": "2026-09-24",
+         "commits": 14
+      },
+      {
+         "date": "2026-09-25",
+         "commits": 18
+      },
+      {
+         "date": "2026-09-26",
+         "commits": 1
+      },
+      {
+         "date": "2026-09-27",
+         "commits": 0
+      },
+      {
+         "date": "2026-09-28",
+         "commits": 24
+      },
+      {
+         "date": "2026-09-29",
+         "commits": 17
+      },
+      {
+         "date": "2026-09-30",
+         "commits": 14
+      },
+      {
+         "date": "2026-10-01",
+         "commits": 16
+      },
+      {
+         "date": "2026-10-02",
+         "commits": 11
+      },
+      {
+         "date": "2026-10-03",
+         "commits": 0
+      },
+      {
+         "date": "2026-10-04",
+         "commits": 0
+      },
+      {
+         "date": "2026-10-05",
+         "commits": 16
+      },
+      {
+         "date": "2026-10-06",
+         "commits": 25
+      },
+      {
+         "date": "2026-10-07",
+         "commits": 19
+      },
+      {
+         "date": "2026-10-08",
+         "commits": 15
+      },
+      {
+         "date": "2026-10-09",
+         "commits": 13
+      },
+      {
+         "date": "2026-10-10",
+         "commits": 0
+      },
+      {
+         "date": "2026-10-11",
+         "commits": 1
+      },
+      {
+         "date": "2026-10-12",
+         "commits": 19
+      },
+      {
+         "date": "2026-10-13",
+         "commits": 25
+      },
+      {
+         "date": "2026-10-14",
+         "commits": 22
+      },
+      {
+         "date": "2026-10-15",
+         "commits": 19
+      },
+      {
+         "date": "2026-10-16",
+         "commits": 15
+      },
+      {
+         "date": "2026-10-17",
+         "commits": 1
+      },
+      {
+         "date": "2026-10-18",
+         "commits": 0
+      },
+      {
+         "date": "2026-10-19",
+         "commits": 14
+      },
+      {
+         "date": "2026-10-20",
+         "commits": 25
+      },
+      {
+         "date": "2026-10-21",
+         "commits": 12
+      },
+      {
+         "date": "2026-10-22",
+         "commits": 15
+      },
+      {
+         "date": "2026-10-23",
+         "commits": 25
+      },
+      {
+         "date": "2026-10-24",
+         "commits": 0
+      },
+      {
+         "date": "2026-10-25",
+         "commits": 1
+      },
+      {
+         "date": "2026-10-26",
+         "commits": 22
+      },
+      {
+         "date": "2026-10-27",
+         "commits": 13
+      },
+      {
+         "date": "2026-10-28",
+         "commits": 15
+      },
+      {
+         "date": "2026-10-29",
+         "commits": 22
+      },
+      {
+         "date": "2026-10-30",
+         "commits": 26
+      },
+      {
+         "date": "2026-10-31",
+         "commits": 0
+      },
+      {
+         "date": "2026-11-01",
+         "commits": 1
+      },
+      {
+         "date": "2026-11-02",
+         "commits": 17
+      },
+      {
+         "date": "2026-11-03",
+         "commits": 16
+      },
+      {
+         "date": "2026-11-04",
+         "commits": 21
+      },
+      {
+         "date": "2026-11-05",
+         "commits": 26
+      },
+      {
+         "date": "2026-11-06",
+         "commits": 11
+      },
+      {
+         "date": "2026-11-07",
+         "commits": 0
+      },
+      {
+         "date": "2026-11-08",
+         "commits": 1
+      },
+      {
+         "date": "2026-11-09",
+         "commits": 26
+      },
+      {
+         "date": "2026-11-10",
+         "commits": 24
+      },
+      {
+         "date": "2026-11-11",
+         "commits": 26
+      },
+      {
+         "date": "2026-11-12",
+         "commits": 23
+      },
+      {
+         "date": "2026-11-13",
+         "commits": 15
+      },
+      {
+         "date": "2026-11-14",
+         "commits": 1
+      },
+      {
+         "date": "2026-11-15",
+         "commits": 0
+      },
+      {
+         "date": "2026-11-16",
+         "commits": 22
+      },
+      {
+         "date": "2026-11-17",
+         "commits": 22
+      },
+      {
+         "date": "2026-11-18",
+         "commits": 21
+      },
+      {
+         "date": "2026-11-19",
+         "commits": 24
+      },
+      {
+         "date": "2026-11-20",
+         "commits": 25
+      },
+      {
+         "date": "2026-11-21",
+         "commits": 0
+      },
+      {
+         "date": "2026-11-22",
+         "commits": 1
+      },
+      {
+         "date": "2026-11-23",
+         "commits": 25
+      },
+      {
+         "date": "2026-11-24",
+         "commits": 15
+      },
+      {
+         "date": "2026-11-25",
+         "commits": 26
+      },
+      {
+         "date": "2026-11-26",
+         "commits": 15
+      },
+      {
+         "date": "2026-11-27",
+         "commits": 27
+      },
+      {
+         "date": "2026-11-28",
+         "commits": 1
+      },
+      {
+         "date": "2026-11-29",
+         "commits": 1
+      },
+      {
+         "date": "2026-11-30",
+         "commits": 25
+      },
+      {
+         "date": "2026-12-01",
+         "commits": 22
+      },
+      {
+         "date": "2026-12-02",
+         "commits": 15
+      },
+      {
+         "date": "2026-12-03",
+         "commits": 24
+      },
+      {
+         "date": "2026-12-04",
+         "commits": 17
+      },
+      {
+         "date": "2026-12-05",
+         "commits": 1
+      },
+      {
+         "date": "2026-12-06",
+         "commits": 1
+      },
+      {
+         "date": "2026-12-07",
+         "commits": 13
+      },
+      {
+         "date": "2026-12-08",
+         "commits": 13
+      },
+      {
+         "date": "2026-12-09",
+         "commits": 21
+      },
+      {
+         "date": "2026-12-10",
+         "commits": 21
+      },
+      {
+         "date": "2026-12-11",
+         "commits": 17
+      },
+      {
+         "date": "2026-12-12",
+         "commits": 1
+      },
+      {
+         "date": "2026-12-13",
+         "commits": 0
+      },
+      {
+         "date": "2026-12-14",
+         "commits": 16
+      },
+      {
+         "date": "2026-12-15",
+         "commits": 17
+      },
+      {
+         "date": "2026-12-16",
+         "commits": 25
+      },
+      {
+         "date": "2026-12-17",
+         "commits": 23
+      },
+      {
+         "date": "2026-12-18",
+         "commits": 13
+      },
+      {
+         "date": "2026-12-19",
+         "commits": 0
+      },
+      {
+         "date": "2026-12-20",
+         "commits": 0
+      }
+   ],
+   "areas": [
+      {
+         "area": "apps/web",
+         "added": 319885,
+         "deleted": 120932
+      },
+      {
+         "area": "apps/api",
+         "added": 210656,
+         "deleted": 81922
+      },
+      {
+         "area": "packages/ui",
+         "added": 89724,
+         "deleted": 35109
+      },
+      {
+         "area": "docs",
+         "added": 46813,
+         "deleted": 11703
+      },
+      {
+         "area": "packages/db",
+         "added": 31208,
+         "deleted": 23406
+      },
+      {
+         "area": "scripts",
+         "added": 11703,
+         "deleted": 7802
+      },
+      {
+         "area": "other",
+         "count": 4,
+         "added": 8582,
+         "deleted": 4486
+      }
+   ],
+   "commitTypes": {
+      "feat": 1482,
+      "fix": 936,
+      "refactor": 468,
+      "test": 312,
+      "docs": 234,
+      "chore": 195,
+      "other": 117
+   },
+   "closedLabels": [
+      {
+         "label": "bug",
+         "count": 546
+      },
+      {
+         "label": "feature",
+         "count": 429
+      },
+      {
+         "label": "area",
+         "count": 351
+      },
+      {
+         "label": "epic",
+         "count": 234
+      },
+      {
+         "label": "docs",
+         "count": 117
+      }
+   ],
+   "chips": [
+      {
+         "label": "migrations",
+         "count": 195,
+         "span": ""
+      },
+      {
+         "label": "adrs",
+         "count": 78,
+         "span": ""
+      },
+      {
+         "label": "tests",
+         "count": 897,
+         "span": ""
+      }
+   ],
+   "themes": [
+      {
+         "author": "mira",
+         "number": 212,
+         "title": "Checkout: one-page flow",
+         "prs": [
+            {
+               "number": 300,
+               "title": "Checkout: one-page flow — part 1"
+            },
+            {
+               "number": 301,
+               "title": "Checkout: one-page flow — part 2"
+            },
+            {
+               "number": 302,
+               "title": "Checkout: one-page flow — part 3"
+            },
+            {
+               "number": 303,
+               "title": "Checkout: one-page flow — part 4"
+            },
+            {
+               "number": 304,
+               "title": "Checkout: one-page flow — part 5"
+            }
+         ],
+         "added": 3100,
+         "deleted": 1200
+      },
+      {
+         "author": "leopark",
+         "number": 205,
+         "title": "Inventory sync with the warehouse API",
+         "prs": [
+            {
+               "number": 305,
+               "title": "Inventory sync with the warehouse API — part 1"
+            },
+            {
+               "number": 306,
+               "title": "Inventory sync with the warehouse API — part 2"
+            },
+            {
+               "number": 307,
+               "title": "Inventory sync with the warehouse API — part 3"
+            },
+            {
+               "number": 308,
+               "title": "Inventory sync with the warehouse API — part 4"
+            }
+         ],
+         "added": 2600,
+         "deleted": 900
+      },
+      {
+         "author": "mira",
+         "number": 230,
+         "title": "Payments: retry failed Stripe webhooks",
+         "prs": [
+            {
+               "number": 309,
+               "title": "Payments: retry failed Stripe webhooks — part 1"
+            },
+            {
+               "number": 310,
+               "title": "Payments: retry failed Stripe webhooks — part 2"
+            },
+            {
+               "number": 311,
+               "title": "Payments: retry failed Stripe webhooks — part 3"
+            }
+         ],
+         "added": 1500,
+         "deleted": 600
+      },
+      {
+         "author": "leopark",
+         "number": 219,
+         "title": "Admin: bulk price editor",
+         "prs": [
+            {
+               "number": 312,
+               "title": "Admin: bulk price editor — part 1"
+            },
+            {
+               "number": 313,
+               "title": "Admin: bulk price editor — part 2"
+            },
+            {
+               "number": 314,
+               "title": "Admin: bulk price editor — part 3"
+            }
+         ],
+         "added": 1700,
+         "deleted": 800
+      },
+      {
+         "author": "sam-o",
+         "number": 221,
+         "title": "Design system: buttons and inputs",
+         "prs": [
+            {
+               "number": 315,
+               "title": "Design system: buttons and inputs — part 1"
+            },
+            {
+               "number": 316,
+               "title": "Design system: buttons and inputs — part 2"
+            },
+            {
+               "number": 317,
+               "title": "Design system: buttons and inputs — part 3"
+            }
+         ],
+         "added": 1600,
+         "deleted": 500
+      },
+      {
+         "author": "mira",
+         "number": 241,
+         "title": "Search: typo-tolerant product search",
+         "prs": [
+            {
+               "number": 318,
+               "title": "Search: typo-tolerant product search — part 1"
+            },
+            {
+               "number": 319,
+               "title": "Search: typo-tolerant product search — part 2"
+            }
+         ],
+         "added": 1900,
+         "deleted": 700
+      },
+      {
+         "author": "mira",
+         "number": 250,
+         "title": "Cart: save for later",
+         "prs": [
+            {
+               "number": 320,
+               "title": "Cart: save for later — part 1"
+            },
+            {
+               "number": 321,
+               "title": "Cart: save for later — part 2"
+            }
+         ],
+         "added": 1400,
+         "deleted": 500
+      },
+      {
+         "author": "leopark",
+         "number": 233,
+         "title": "Orders: CSV export",
+         "prs": [
+            {
+               "number": 322,
+               "title": "Orders: CSV export — part 1"
+            },
+            {
+               "number": 323,
+               "title": "Orders: CSV export — part 2"
+            }
+         ],
+         "added": 1100,
+         "deleted": 600
+      },
+      {
+         "author": "sam-o",
+         "number": 244,
+         "title": "Dark mode for the storefront",
+         "prs": [
+            {
+               "number": 324,
+               "title": "Dark mode for the storefront — part 1"
+            },
+            {
+               "number": 325,
+               "title": "Dark mode for the storefront — part 2"
+            }
+         ],
+         "added": 1100,
+         "deleted": 300
+      },
+      {
+         "author": "mira",
+         "number": 255,
+         "title": "fix(web): price rounding on mobile",
+         "prs": [
+            {
+               "number": 326,
+               "title": "fix(web): price rounding on mobile — part 1"
+            }
+         ],
+         "added": 600,
+         "deleted": 300
+      },
+      {
+         "author": "mira",
+         "number": 258,
+         "title": "docs: API auth guide",
+         "prs": [
+            {
+               "number": 327,
+               "title": "docs: API auth guide — part 1"
+            }
+         ],
+         "added": 600,
+         "deleted": 200
+      },
+      {
+         "author": "leopark",
+         "number": 260,
+         "title": "perf(api): cache product listing",
+         "prs": [
+            {
+               "number": 328,
+               "title": "perf(api): cache product listing — part 1"
+            }
+         ],
+         "added": 600,
+         "deleted": 400
+      },
+      {
+         "author": "leopark",
+         "number": 262,
+         "title": "chore: upgrade to Node 24",
+         "prs": [
+            {
+               "number": 329,
+               "title": "chore: upgrade to Node 24 — part 1"
+            }
+         ],
+         "added": 400,
+         "deleted": 200
+      },
+      {
+         "author": "sam-o",
+         "number": 265,
+         "title": "fix(ui): focus ring in Safari",
+         "prs": [
+            {
+               "number": 330,
+               "title": "fix(ui): focus ring in Safari — part 1"
+            }
+         ],
+         "added": 220,
+         "deleted": 115
+      }
+   ],
+   "highlights": {
+      "source": "llm",
+      "items": [
+         {
+            "author": "mira",
+            "number": 212,
+            "prs": 5,
+            "head": "Checkout",
+            "text": "one page instead of four, guest checkout"
+         },
+         {
+            "author": "mira",
+            "number": 230,
+            "prs": 3,
+            "head": "Payments",
+            "text": "failed Stripe webhooks retry on their own"
+         },
+         {
+            "author": "mira",
+            "number": 241,
+            "prs": 2,
+            "head": "Search",
+            "text": "finds products despite typos"
+         },
+         {
+            "author": "mira",
+            "number": 250,
+            "prs": 2,
+            "head": "Cart",
+            "text": "items can be saved for later"
+         },
+         {
+            "author": "mira",
+            "number": 255,
+            "prs": 1,
+            "head": "Prices",
+            "text": "no rounding errors on mobile"
+         },
+         {
+            "author": "mira",
+            "number": 258,
+            "prs": 1,
+            "head": "API docs",
+            "text": "auth guide with examples"
+         },
+         {
+            "author": "leopark",
+            "number": 205,
+            "prs": 4,
+            "head": "Inventory sync",
+            "text": "stock updates from the warehouse API"
+         },
+         {
+            "author": "leopark",
+            "number": 219,
+            "prs": 3,
+            "head": "Bulk price editor",
+            "text": "change hundreds of prices at once"
+         },
+         {
+            "author": "leopark",
+            "number": 233,
+            "prs": 2,
+            "head": "Orders export",
+            "text": "orders download as CSV"
+         },
+         {
+            "author": "leopark",
+            "number": 260,
+            "prs": 1,
+            "head": "Product listing",
+            "text": "cached, loads 3× faster"
+         },
+         {
+            "author": "leopark",
+            "number": 262,
+            "prs": 1,
+            "head": "Node 24",
+            "text": "runtime and CI upgraded"
+         },
+         {
+            "author": "sam-o",
+            "number": 221,
+            "prs": 3,
+            "head": "Design system",
+            "text": "new buttons and inputs"
+         },
+         {
+            "author": "sam-o",
+            "number": 244,
+            "prs": 2,
+            "head": "Dark mode",
+            "text": "storefront follows the system theme"
+         },
+         {
+            "author": "sam-o",
+            "number": 265,
+            "prs": 1,
+            "head": "Safari",
+            "text": "focus ring visible again"
+         }
+      ]
+   },
+   "authors": [
+      {
+         "login": "mira",
+         "name": "Mira Chen",
+         "prs": 546,
+         "commits": 1716,
+         "aiCommits": 1482,
+         "issuesOpened": 702,
+         "added": 354995,
+         "deleted": 136536,
+         "models": {
+            "Claude Opus 5.5": 21,
+            "Claude Sonnet 5.5": 17
+         }
+      },
+      {
+         "login": "leopark",
+         "name": "Leo Park",
+         "prs": 429,
+         "commits": 1326,
+         "aiCommits": 858,
+         "issuesOpened": 585,
+         "added": 249667,
+         "deleted": 113130,
+         "models": {
+            "Claude Sonnet 5.5": 14,
+            "Codex": 8
+         }
+      },
+      {
+         "login": "sam-o",
+         "name": "Sam Okafor",
+         "prs": 234,
+         "commits": 702,
+         "aiCommits": 273,
+         "issuesOpened": 351,
+         "added": 113910,
+         "deleted": 35695,
+         "models": {
+            "Claude Haiku 5.5": 4,
+            "Gemini": 3
+         }
+      }
+   ],
+   "release": {
+      "tag": "v2.8.0",
+      "at": "2026-12-19T15:30:00Z"
+   },
+   "ai": {
+      "tokens": {
+         "mira": {
+            "login": "mira",
+            "from": "2026-01-01",
+            "to": "2026-12-20",
+            "source": "claude-code",
+            "sessions": 1599,
+            "subagents": 468,
+            "models": [
+               {
+                  "model": "claude-opus-5-5",
+                  "responses": 202854.17,
+                  "input": 7021875,
+                  "output": 81921875,
+                  "read": 15994270833.33,
+                  "write5m": 351093750,
+                  "write1h": 234062500,
+                  "usd": 8493.35
+               },
+               {
+                  "model": "claude-sonnet-5-5",
+                  "responses": 120932.29,
+                  "input": 3510937.5,
+                  "output": 46812500,
+                  "read": 5851562500,
+                  "write5m": 156041666.67,
+                  "write1h": 97526041.67,
+                  "usd": 1840.51
+               }
+            ]
+         },
+         "leopark": {
+            "login": "leopark",
+            "from": "2026-01-01",
+            "to": "2026-12-20",
+            "source": "claude-code",
+            "sessions": 1053,
+            "subagents": 195,
+            "models": [
+               {
+                  "model": "claude-sonnet-5-5",
+                  "responses": 101427.08,
+                  "input": 2730729.17,
+                  "output": 35109375,
+                  "read": 4681250000,
+                  "write5m": 117031250,
+                  "write1h": 78020833.33,
+                  "usd": 1429.34
+               },
+               {
+                  "model": "claude-haiku-5-5",
+                  "responses": 31208.33,
+                  "input": 1560416.67,
+                  "output": 11703125,
+                  "read": 780208333.33,
+                  "write5m": 39010416.67,
+                  "write1h": 0,
+                  "usd": 93.62
+               }
+            ]
+         }
+      }
+   },
+   "period": "year",
+   "buckets": [
+      {
+         "key": "2026-01",
+         "commits": 307
+      },
+      {
+         "key": "2026-02",
+         "commits": 253
+      },
+      {
+         "key": "2026-03",
+         "commits": 286
+      },
+      {
+         "key": "2026-04",
+         "commits": 280
+      },
+      {
+         "key": "2026-05",
+         "commits": 309
+      },
+      {
+         "key": "2026-06",
+         "commits": 341
+      },
+      {
+         "key": "2026-07",
+         "commits": 331
+      },
+      {
+         "key": "2026-08",
+         "commits": 119
+      },
+      {
+         "key": "2026-09",
+         "commits": 394
+      },
+      {
+         "key": "2026-10",
+         "commits": 407
+      },
+      {
+         "key": "2026-11",
+         "commits": 458
+      },
+      {
+         "key": "2026-12",
+         "commits": 260
+      }
+   ],
+   "health": {
+      "speed": {
+         "count": 1209,
+         "medianHours": 31,
+         "p90Hours": 120,
+         "slowest": {
+            "number": 1402,
+            "title": "Marketplace: third-party sellers",
+            "hours": 790
+         },
+         "noReview": 218,
+         "reviewsPerPr": 1.6
+      },
+      "sizes": {
+         "S": 260,
+         "M": 470,
+         "L": 180,
+         "XL": 74,
+         "biggest": {
+            "number": 1402,
+            "title": "Marketplace: third-party sellers",
+            "lines": 12400
+         }
+      },
+      "activity": {
+         "grid": [
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 72, 72, 57, 70, 71, 58, 52, 83, 69, 63, 0, 0, 0, 36, 37],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 67, 56, 78, 67, 68, 76, 85, 65, 69, 68, 0, 0, 0, 34, 24],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 58, 74, 76, 75, 86, 66, 84, 75, 78, 51, 0, 0, 0, 24, 27],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 61, 74, 70, 66, 61, 60, 64, 71, 74, 65, 0, 0, 0, 23, 26],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 56, 64, 74, 65, 78, 71, 49, 79, 59, 68, 0, 0, 0, 33, 26],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 4, 2, 0, 1, 3, 0, 1, 2, 0, 0, 0, 0, 1],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 1, 1, 2, 3, 2, 0, 5, 0, 0, 0, 1, 0]
+         ],
+         "weekend": 37,
+         "night": 292,
+         "total": 3745
+      },
+      "busiest": {
+         "date": "2026-09-14",
+         "commits": 27
+      },
+      "streak": {
+         "days": 21,
+         "from": "2026-11-22",
+         "to": "2026-12-12"
+      },
+      "newContributors": ["Sam Okafor", "Nia Patel"],
+      "backlog": {
+         "start": 22,
+         "end": 65
+      },
+      "stalePrs": 2,
+      "quality": {
+         "fixCommits": 936,
+         "reverts": 9,
+         "testFiles": 1210,
+         "codeFiles": 4630,
+         "topAuthor": {
+            "name": "Mira Chen",
+            "commits": 1716
+         },
+         "humanCommits": 3744,
+         "prsWithoutIssue": 5
+      }
+   },
+   "timeline": [
+      {
+         "key": "2026-01",
+         "from": "2026-01-01",
+         "to": "2026-01-31",
+         "commits": 307,
+         "prs": 99,
+         "lines": 79820,
+         "themes": ["Accounts: sign-in with passkeys", "Catalog: new product page"]
+      },
+      {
+         "key": "2026-02",
+         "from": "2026-02-01",
+         "to": "2026-02-28",
+         "commits": 253,
+         "prs": 82,
+         "lines": 65780,
+         "themes": ["Catalog: filters and facets", "Admin: roles"]
+      },
+      {
+         "key": "2026-03",
+         "from": "2026-03-01",
+         "to": "2026-03-31",
+         "commits": 286,
+         "prs": 92,
+         "lines": 74360,
+         "themes": ["Payments: Apple Pay", "Search: first version"]
+      },
+      {
+         "key": "2026-04",
+         "from": "2026-04-01",
+         "to": "2026-04-30",
+         "commits": 280,
+         "prs": 90,
+         "lines": 72800,
+         "themes": ["Orders: returns flow", "Design system: tokens"]
+      },
+      {
+         "key": "2026-05",
+         "from": "2026-05-01",
+         "to": "2026-05-31",
+         "commits": 309,
+         "prs": 100,
+         "lines": 80340,
+         "themes": ["Mobile web: faster first load", "Admin: audit log"]
+      },
+      {
+         "key": "2026-06",
+         "from": "2026-06-01",
+         "to": "2026-06-30",
+         "commits": 341,
+         "prs": 110,
+         "lines": 88660,
+         "themes": ["Inventory: multi-warehouse", "Emails: order updates"]
+      },
+      {
+         "key": "2026-07",
+         "from": "2026-07-01",
+         "to": "2026-07-31",
+         "commits": 331,
+         "prs": 107,
+         "lines": 86060,
+         "themes": ["Checkout: gift cards", "Analytics: sales dashboard"]
+      },
+      {
+         "key": "2026-08",
+         "from": "2026-08-01",
+         "to": "2026-08-31",
+         "commits": 119,
+         "prs": 38,
+         "lines": 30940,
+         "themes": ["Bug fixes and upgrades", "Docs: API reference"]
+      },
+      {
+         "key": "2026-09",
+         "from": "2026-09-01",
+         "to": "2026-09-30",
+         "commits": 394,
+         "prs": 127,
+         "lines": 102440,
+         "themes": ["Subscriptions: monthly boxes", "Search: synonyms"]
+      },
+      {
+         "key": "2026-10",
+         "from": "2026-10-01",
+         "to": "2026-10-31",
+         "commits": 407,
+         "prs": 131,
+         "lines": 105820,
+         "themes": ["Marketplace: third-party sellers", "Payments: payouts"]
+      },
+      {
+         "key": "2026-11",
+         "from": "2026-11-01",
+         "to": "2026-11-30",
+         "commits": 458,
+         "prs": 148,
+         "lines": 119080,
+         "themes": ["Checkout: one-page flow", "Inventory sync with the warehouse API"]
+      },
+      {
+         "key": "2026-12",
+         "from": "2026-12-01",
+         "to": "2026-12-20",
+         "commits": 260,
+         "prs": 84,
+         "lines": 67600,
+         "themes": ["Payments: retry failed Stripe webhooks", "Admin: bulk price editor"]
+      }
+   ]
+}

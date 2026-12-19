@@ -1,5 +1,6 @@
 import { autoHighlight, linesPerAuthor, pickThemes } from "./highlights.mjs";
 import { locale } from "./i18n.mjs";
+import { insights } from "./insights.mjs";
 
 // One HTML page with three 1080×1350 images: overview, who did what, AI. Charts are hand-written
 // inline SVG (no chart library). Dark palette: zinc neutrals, OKLCH category hues for bars only.
@@ -59,7 +60,16 @@ const columnPath = (x, y, w, h, r) => {
  * Column chart. `groups`: `[{ label, highlight, values: [{ value, color }] }]`. Every column has its
  * value on top, so no axis labels or grid lines are needed.
  */
-export const barChart = ({ width, height, groups, format, barWidth = 48, gap = 8 }) => {
+export const barChart = ({
+   width,
+   height,
+   groups,
+   format,
+   barWidth = 48,
+   gap = 8,
+   labelEvery = 1,
+   valuesOnly = null,
+}) => {
    const top = 44;
    const bottom = 44;
    const plotH = height - top - bottom;
@@ -80,13 +90,19 @@ export const barChart = ({ width, height, groups, format, barWidth = 48, gap = 8
             value > 0
                ? `<path d="${columnPath(x, y, w, h, 8)}" style="fill:${color}"/>`
                : `<rect x="${x}" y="${top + plotH - 3}" width="${w}" height="3" rx="1.5" style="fill:var(--stroke)"/>`,
-            `<text x="${x + w / 2}" y="${y - 12}" class="v${value ? "" : " zero"}" text-anchor="middle">${format(value)}</text>`,
+            // Many columns: only the highlighted ones carry a value, or the numbers overlap
+            valuesOnly && !valuesOnly(group)
+               ? ""
+               : `<text x="${x + w / 2}" y="${y - 12}" class="v${value ? "" : " zero"}" text-anchor="middle">${format(value)}</text>`,
          );
          x += w + gap;
       }
-      out.push(
-         `<text x="${i * groupW + groupW / 2}" y="${top + plotH + 34}" class="xl${group.highlight ? " hi" : ""}" text-anchor="middle">${escapeHtml(group.label)}</text>`,
-      );
+      const nearHighlight =
+         labelEvery > 1 && (groups[i - 1]?.highlight || groups[i + 1]?.highlight);
+      if (group.highlight || (i % labelEvery === 0 && !nearHighlight))
+         out.push(
+            `<text x="${i * groupW + groupW / 2}" y="${top + plotH + 34}" class="xl${group.highlight ? " hi" : ""}" text-anchor="middle">${escapeHtml(group.label)}</text>`,
+         );
    });
    return `<svg class="chart" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${out.join("")}</svg>`;
 };
@@ -147,13 +163,23 @@ const areaLabel = (area, count, L) => {
    return area.replace(/^(apps|services|libs|crates)\//, "").replace(/^packages\//, "pkg/");
 };
 
+/** Column label: hour, weekday, day of month or month. */
+const bucketLabel = (period, key, L) => {
+   if (period === "day") return key;
+   if (period === "year") return L.months[Number(key.slice(5, 7)) - 1];
+   if (period === "month") return String(Number(key.slice(8, 10)));
+   return L.weekdays[weekdayIndex(key)];
+};
+
 const chipLabel = (label, L) => (typeof L.t[label] === "string" ? L.t[label] : label);
 
 // --- 1: overview ----------------------------------------------------------------------------
 
 const overviewSlide = (data, total, L, options) => {
    const t = data.totals;
-   const busiest = [...data.days].sort((a, b) => b.commits - a.commits)[0];
+   const period = data.period ?? "week";
+   const buckets = data.buckets ?? data.days.map((d) => ({ key: d.date, commits: d.commits }));
+   const busiest = [...buckets].sort((a, b) => b.commits - a.commits)[0];
    const types = Object.entries(data.commitTypes ?? {})
       .sort((a, b) => b[1] - a[1])
       .slice(0, 6)
@@ -176,11 +202,14 @@ const overviewSlide = (data, total, L, options) => {
       value: l.count,
       color: hues[i % hues.length],
    }));
-   const dailyGroups = data.days.map((d) => ({
-      label: L.weekdays[weekdayIndex(d.date)],
+   const dailyGroups = buckets.map((d) => ({
+      label: bucketLabel(period, d.key, L),
       highlight: d === busiest && d.commits > 0,
       values: [{ value: d.commits, color: d === busiest ? "var(--c2)" : "var(--c2-dim)" }],
    }));
+   // More than a week of columns needs the whole width; past 14 only some labels and values fit
+   const many = dailyGroups.length > 7;
+   const dense = dailyGroups.length > 14;
    const shownChips = (data.chips ?? []).filter((c) => c.count > 0);
    const chips = shownChips
       .map(
@@ -193,7 +222,11 @@ const overviewSlide = (data, total, L, options) => {
       ? kpi(L.number(t.themesClosed ?? 0), escapeHtml(L.t.themesClosed(themeLabel)))
       : kpi(L.number(data.authors.length), L.t.contributors);
    // A repo without PRs or issues gets numbers it does have: merged branches, active days
-   const activeDays = data.days.filter((d) => d.commits > 0).length;
+   const activeDays = buckets.filter((d) => d.commits > 0).length;
+   const activeLabel =
+      period === "day" ? L.h.activeHours : period === "year" ? L.h.activeDays : L.t.activeDays;
+   const activeCount =
+      period === "year" ? data.days.filter((d) => d.commits > 0).length : activeDays;
    const kpis = [
       !t.prs && t.merges ? kpi(L.number(t.merges), L.t.merges) : kpi(L.number(t.prs), L.t.prs),
       kpi(L.number(t.commits), L.t.commits),
@@ -203,8 +236,11 @@ const overviewSlide = (data, total, L, options) => {
               kpi(L.number(t.issuesClosed), L.t.issuesClosed),
            ]
          : [
-              kpi(L.number(activeDays), L.t.activeDays),
-              kpi(L.number(activeDays ? t.commits / activeDays : 0), L.t.perDay),
+              kpi(L.number(activeCount), activeLabel),
+              kpi(
+                 L.number(activeCount ? t.commits / activeCount : 0),
+                 period === "day" ? L.h.perHour : L.t.perDay,
+              ),
            ]),
    ];
    const star = (label) => (t.generatedAdded ? label : label.replace(/\*$/, ""));
@@ -233,25 +269,29 @@ const overviewSlide = (data, total, L, options) => {
       .slice(0, 3);
    const dailyCard = (wide) =>
       card(
-         L.t.daily,
+         L.chartTitle[period] ?? L.t.daily,
          barChart({
             width: wide ? 916 : 400,
             height: 236,
             barWidth: wide ? 72 : 52,
+            gap: dense ? 2 : 8,
             format: L.number,
             groups: dailyGroups,
+            labelEvery: dense ? (period === "day" ? 3 : 5) : 1,
+            valuesOnly: dense ? (g) => g.highlight : null,
          }),
          wide,
       );
-   const cards =
-      lists.length >= 3
-         ? [lists[0], lists[1], dailyCard(false), lists[2]]
-         : [...lists, dailyCard(true)];
+   const cards = many
+      ? [...lists.slice(0, 2), dailyCard(true)]
+      : lists.length >= 3
+        ? [lists[0], lists[1], dailyCard(false), lists[2]]
+        : [...lists, dailyCard(true)];
 
    return `
    <section class="slide">
-      ${header(data, 1, total)}
-      ${heading(L.t.overviewTitle, `${escapeHtml(L.range(data.from, data.to))} · ${escapeHtml(data.ref.replace(/^[^/]+\//, ""))} ${L.t.branch}`, releaseBadge(data.release, data, L))}
+      ${header(data, options.index ?? 1, total)}
+      ${heading(L.periodTitle[period] ?? L.t.overviewTitle, `${escapeHtml(L.range(data.from, data.to))} · ${escapeHtml(data.ref.replace(/^[^/]+\//, ""))} ${L.t.branch}`, releaseBadge(data.release, data, L))}
       <div class="kpis">
          ${kpis.join("")}
          ${kpi(`<span class="add">+${L.number(t.added)}</span>`, star(L.t.added))}
@@ -268,13 +308,14 @@ const overviewSlide = (data, total, L, options) => {
 // --- 2: who did what ------------------------------------------------------------------------
 
 /** Right side of a theme line: `#12 · 3 PR`, or `Th · 14 commits` for work without a PR. */
-const refOf = (h, L) => {
+const refOf = (h, L, period = "week") => {
    if (h.number) return `#${h.number}${h.prs > 1 ? ` · ${h.prs} PR` : ""}`;
    const count = L.t.commitsN(h.prs);
-   return h.kind === "day" && h.date ? `${L.weekdays[weekdayIndex(h.date)]} · ${count}` : count;
+   if (h.kind !== "day" || !h.date || period === "day") return count;
+   return `${period === "week" ? L.weekdays[weekdayIndex(h.date)] : L.day(h.date)} · ${count}`;
 };
 
-const teamSlide = (data, total, L) => {
+const teamSlide = (data, total, L, options = {}) => {
    const authors = data.authors.slice(0, 3);
    const perAuthor = linesPerAuthor(authors.length);
    const items =
@@ -288,7 +329,7 @@ const teamSlide = (data, total, L) => {
          const lines = mine
             .map(
                (h) =>
-                  `<li><span class="hl"><b>${escapeHtml(h.head)}</b>${h.text ? ` — ${escapeHtml(h.text)}` : ""}</span><span class="ref">${escapeHtml(refOf(h, L))}</span></li>`,
+                  `<li><span class="hl"><b>${escapeHtml(h.head)}</b>${h.text ? ` — ${escapeHtml(h.text)}` : ""}</span><span class="ref">${escapeHtml(refOf(h, L, data.period))}</span></li>`,
             )
             .join("");
          const stat = (value, label) => `<span><b>${value}</b> ${label}</span>`;
@@ -314,7 +355,7 @@ const teamSlide = (data, total, L) => {
    const source = data.highlights?.source === "llm" ? L.t.teamNoteLlm : L.t.teamNoteAuto;
    return `
    <section class="slide">
-      ${header(data, 2, total)}
+      ${header(data, options.index ?? 2, total)}
       ${heading(
          L.t.teamTitle,
          escapeHtml(
@@ -359,7 +400,7 @@ export const mergeUsage = (byLogin) => {
    return { models: [...models.values()], sessions, subagents };
 };
 
-const aiSlide = (data, total, L) => {
+const aiSlide = (data, total, L, options = {}) => {
    const usd = (n) => (n > 0 && n < 1 ? "&lt;$1" : `$${L.number(n)}`);
    const usage = mergeUsage(data.ai?.tokens);
    const fresh = (m) => m.input + m.output + m.write5m + m.write1h;
@@ -445,7 +486,7 @@ const aiSlide = (data, total, L) => {
 
    return `
    <section class="slide">
-      ${header(data, 3, total)}
+      ${header(data, options.index ?? 3, total)}
       ${heading(L.t.aiTitle, L.t.aiSub)}
       <div class="kpis" style="--n:${kpis.length}">${kpis.join("")}</div>
       ${
@@ -468,19 +509,231 @@ const aiSlide = (data, total, L) => {
    </section>`;
 };
 
+// --- 3: how we work -------------------------------------------------------------------------
+
+/** Weekday × hour heat map; a cell's opacity follows its commit count. */
+const heatMap = (grid, L, width = 916) => {
+   const left = 48;
+   const top = 4;
+   const gap = 3;
+   const cell = (width - left - gap * 23) / 24;
+   const rowH = 23;
+   const max = Math.max(1, ...grid.flat());
+   const out = [];
+   grid.forEach((row, d) => {
+      const y = top + d * (rowH + gap);
+      out.push(
+         `<text x="0" y="${y + rowH / 2 + 8}" class="xl">${escapeHtml(L.weekdays[d])}</text>`,
+      );
+      row.forEach((n, hour) => {
+         const x = left + hour * (cell + gap);
+         const fill = n
+            ? `color-mix(in oklab,var(--c1) ${Math.round(25 + (n / max) * 75)}%,var(--card))`
+            : "var(--track)";
+         out.push(
+            `<rect x="${x.toFixed(1)}" y="${y}" width="${cell.toFixed(1)}" height="${rowH}" rx="5" style="fill:${fill}"/>`,
+         );
+      });
+   });
+   const labelsY = top + 7 * (rowH + gap) + 26;
+   for (const hour of [0, 3, 6, 9, 12, 15, 18, 21])
+      out.push(
+         `<text x="${(left + hour * (cell + gap) + cell / 2).toFixed(1)}" y="${labelsY}" class="xl" text-anchor="middle">${String(hour).padStart(2, "0")}</text>`,
+      );
+   const height = labelsY + 6;
+   return `<svg class="chart" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${out.join("")}</svg>`;
+};
+
+const SIZE_COLORS = { S: "var(--c1)", M: "var(--c6)", L: "var(--c3)", XL: "var(--c5)" };
+
+const healthSlide = (data, total, L, options = {}) => {
+   const h = data.health;
+   const t = data.totals;
+   const period = data.period ?? "week";
+   const card = (title, body, cls = "") =>
+      `<div class="card${cls ? ` ${cls}` : ""}"><div class="card-title">${title}</div>${body}</div>`;
+
+   const kpis = [
+      h.speed && t.prs
+         ? kpi(L.duration(h.speed.medianHours), L.h.prMedian, L.h.p90(L.duration(h.speed.p90Hours)))
+         : kpi(L.number(data.days.filter((d) => d.commits > 0).length), L.h.activeDays),
+      h.speed && t.prs
+         ? kpi(
+              L.percent(h.speed.noReview, t.prs),
+              L.h.noReview,
+              L.h.reviewsPer(L.decimal(h.speed.reviewsPerPr, 1).replace(/[.,]0$/, "")),
+           )
+         : kpi(L.number(h.streak?.days ?? 0), L.h.streak),
+      h.backlog
+         ? kpi(
+              L.number(h.backlog.end),
+              L.h.backlog,
+              L.h.backlogChange(h.backlog.end - h.backlog.start),
+           )
+         : null,
+      kpi(L.number(h.newContributors?.length ?? 0), L.h.newPeople),
+   ].filter(Boolean);
+
+   const activity =
+      period === "day"
+         ? card(
+              `${L.h.activity} <span class="muted">${L.h.activityDaySub}</span>`,
+              barChart({
+                 width: 916,
+                 height: 236,
+                 gap: 2,
+                 format: L.number,
+                 labelEvery: 3,
+                 groups: (data.buckets ?? []).map((b) => ({
+                    label: b.key,
+                    values: [{ value: b.commits, color: "var(--c1)" }],
+                 })),
+              }),
+           )
+         : card(
+              `${L.h.activity} <span class="muted">${L.h.activitySub}</span>`,
+              heatMap(h.activity.grid, L),
+           );
+
+   const sizes = h.sizes
+      ? card(
+           `${L.h.sizes} <span class="muted">${L.h.sizesSub}</span>`,
+           barList(
+              [
+                 ["S", "< 50"],
+                 ["M", "< 300"],
+                 ["L", "< 1000"],
+                 ["XL", "1000+"],
+              ].map(([size, range]) => ({
+                 label: `${size} · ${range}`,
+                 value: h.sizes[size],
+                 color: SIZE_COLORS[size],
+              })),
+              L.number,
+           ),
+        )
+      : "";
+   const record = (label, value) =>
+      value ? `<li><span class="muted">${label}</span><b>${value}</b></li>` : "";
+   const records = [
+      record(
+         L.h.busiestDay,
+         h.busiest &&
+            `${escapeHtml(L.day(h.busiest.date))} · ${escapeHtml(L.h.commitsN(h.busiest.commits))}`,
+      ),
+      h.streak?.days > 1 ? record(L.h.longestStreak, escapeHtml(L.h.days(h.streak.days))) : "",
+      record(
+         L.h.biggestPr,
+         h.sizes?.biggest &&
+            `#${h.sizes.biggest.number} · ${escapeHtml(L.h.linesN(L.short(h.sizes.biggest.lines)))}`,
+      ),
+      record(
+         L.h.slowestPr,
+         h.speed?.slowest &&
+            `#${h.speed.slowest.number} · ${escapeHtml(L.duration(h.speed.slowest.hours))}`,
+      ),
+   ].join("");
+   const recordsCard = records
+      ? card(L.h.records, `<ul class="records">${records}</ul>`, sizes ? "" : "wide")
+      : "";
+
+   const items = insights(data, options.insights);
+   const lines = items
+      .map(
+         (i) =>
+            `<li class="${i.kind}"><i>${i.kind === "good" ? "✓" : "!"}</i><span>${escapeHtml(L.insight[i.key](i.values, L))}</span></li>`,
+      )
+      .join("");
+
+   return `
+   <section class="slide">
+      ${header(data, options.index ?? 3, total)}
+      ${heading(L.h.healthTitle, escapeHtml(L.range(data.from, data.to)))}
+      <div class="kpis" style="--n:${kpis.length}">${kpis.join("")}</div>
+      ${activity}
+      ${sizes || recordsCard ? `<div class="grid2">${sizes}${recordsCard}</div>` : ""}
+      ${card(L.h.insights, lines ? `<ul class="insights">${lines}</ul>` : `<p class="muted">${L.h.noInsights}</p>`)}
+   </section>`;
+};
+
+// --- 4: timeline (month, year) ----------------------------------------------------------------
+
+const timelineSlide = (data, total, L, options = {}) => {
+   const period = data.period;
+   const rows = data.timeline ?? [];
+   const label = (row) =>
+      period === "year" ? L.months[Number(row.key.slice(5, 7)) - 1] : L.span(row.from, row.to);
+   const max = Math.max(1, ...rows.map((r) => r.commits));
+   const busiest = rows.reduce((a, b) => (b.commits > (a?.commits ?? 0) ? b : a), null);
+   const h = data.health ?? {};
+   const kpis = [
+      busiest
+         ? kpi(
+              escapeHtml(label(busiest)),
+              L.h.busiestRow[period],
+              escapeHtml(L.h.commitsN(L.number(busiest.commits))),
+           )
+         : "",
+      h.streak?.days
+         ? kpi(
+              L.number(h.streak.days),
+              L.h.streak,
+              h.streak.from ? escapeHtml(L.span(h.streak.from, h.streak.to)) : "",
+           )
+         : "",
+      h.busiest
+         ? kpi(
+              escapeHtml(L.day(h.busiest.date)),
+              L.h.busiestDay,
+              escapeHtml(L.h.commitsN(L.number(h.busiest.commits))),
+           )
+         : "",
+   ].filter(Boolean);
+   const list = rows
+      .map(
+         (r) => `
+         <li${r === busiest ? ' class="hi"' : ""}>
+            <div class="tl-row">
+               <b>${escapeHtml(label(r))}</b>
+               <span class="track"><i style="width:${r.commits ? Math.max(2, (r.commits / max) * 100).toFixed(1) : 0}%;background:${r === busiest ? "var(--c2)" : "var(--c2-dim)"}"></i></span>
+               <span class="n">${escapeHtml(L.h.commitsN(L.number(r.commits)))}</span>
+               <span class="n muted">${r.prs ? escapeHtml(L.h.prsN(L.number(r.prs))) : ""}</span>
+            </div>
+            ${r.themes.length ? `<div class="tl-themes">${r.themes.map((x) => escapeHtml(x)).join(" · ")}</div>` : ""}
+         </li>`,
+      )
+      .join("");
+   return `
+   <section class="slide">
+      ${header(data, options.index ?? 4, total)}
+      ${heading(L.h.timelineTitle[period], `${escapeHtml(L.h.timelineSub[period])} · ${escapeHtml(L.range(data.from, data.to))}`)}
+      ${kpis.length ? `<div class="kpis" style="--n:${kpis.length}">${kpis.join("")}</div>` : ""}
+      <div class="card"><ul class="timeline${rows.length > 6 ? " dense" : ""}">${list}</ul></div>
+   </section>`;
+};
+
 const SLIDES = [
    ["01-overview", overviewSlide],
    ["02-team", teamSlide],
-   ["03-ai", aiSlide],
+   ["03-health", healthSlide],
+   ["04-timeline", timelineSlide],
+   ["05-ai", aiSlide],
 ];
 export const SLIDE_NAMES = SLIDES.map(([name]) => name);
 
-/** The AI image is left out when the week has neither a token export nor an AI co-author. */
+/** The AI image is left out when the period has neither a token export nor an AI co-author. */
 const hasAi = (data) =>
    Object.keys(data.ai?.tokens ?? {}).length > 0 || data.authors.some((a) => a.aiCommits > 0);
 
-/** Names of the images this week gets. */
-export const slideNames = (data) => SLIDE_NAMES.filter((name) => name !== "03-ai" || hasAi(data));
+const SHOWN = {
+   "03-health": (data) => Boolean(data.health),
+   "04-timeline": (data) =>
+      (data.period === "month" || data.period === "year") && (data.timeline ?? []).length > 0,
+   "05-ai": hasAi,
+};
+
+/** Names of the images this period gets. Older `recap.json` files have no health or timeline. */
+export const slideNames = (data) => SLIDE_NAMES.filter((name) => SHOWN[name]?.(data) ?? true);
 export const SLIDE_SIZE = { width: 1080, height: 1350 };
 
 const fontFaces = (fonts) =>
@@ -497,14 +750,14 @@ const fontFaces = (fonts) =>
  */
 export const renderHtml = (
    data,
-   { fonts = {}, logoSvg = null, lang = "uz", themeLabels = [] } = {},
+   { fonts = {}, logoSvg = null, lang = "uz", themeLabels = [], insights: limits = {} } = {},
 ) => {
    const L = locale(lang);
    const withLogo = { ...data, logoSvg };
    const shown = SLIDES.filter(([name]) => slideNames(data).includes(name));
    const slides = shown
-      .map(([name, slide]) =>
-         slide(withLogo, shown.length, L, { themeLabels }).replace(
+      .map(([name, slide], i) =>
+         slide(withLogo, shown.length, L, { themeLabels, insights: limits, index: i + 1 }).replace(
             '<section class="slide',
             `<section data-name="${name}" class="slide`,
          ),
@@ -514,7 +767,7 @@ export const renderHtml = (
 <html lang="${L.lang}">
 <head>
 <meta charset="utf-8">
-<title>${escapeHtml(L.t.overviewTitle)} · ${escapeHtml(L.range(data.from, data.to))}</title>
+<title>${escapeHtml(L.periodTitle[data.period ?? "week"] ?? L.t.overviewTitle)} · ${escapeHtml(L.range(data.from, data.to))}</title>
 <style>
 ${fontFaces(fonts)}
 :root{
@@ -614,6 +867,24 @@ table.models{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nu
 .legend span{display:inline-flex;align-items:center;gap:8px}
 .legend i{width:12px;height:12px;border-radius:3px}
 .legend b{color:var(--fg);font-weight:600}
+.records{list-style:none;display:flex;flex-direction:column}
+.records li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 0;border-top:1px solid var(--line);font-size:22px}
+.records li:first-child{border-top:0;padding-top:0}
+.records b{font-size:24px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.insights{list-style:none;display:flex;flex-direction:column;gap:8px}
+.insights li{display:flex;align-items:flex-start;gap:14px;font-size:24px;line-height:1.3}
+.insights i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-style:normal;font-weight:700;font-size:20px;flex:none;color:#0b0b0d}
+.insights .good i{background:var(--add)}.insights .warn i{background:var(--warn-line)}
+.timeline{list-style:none;display:flex;flex-direction:column}
+.timeline li{padding:12px 0;border-top:1px solid var(--line)}
+.timeline li:first-child{border-top:0;padding-top:0}
+.timeline.dense li{padding:5px 0}
+.timeline.dense .tl-themes{margin-top:0}
+.tl-row{display:grid;grid-template-columns:150px 1fr 150px 90px;align-items:center;gap:16px;font-size:24px}
+.tl-row b{font-weight:600;white-space:nowrap}
+.timeline li.hi .tl-row b{color:var(--fg)}
+.tl-row .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tl-themes{font-size:22px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
